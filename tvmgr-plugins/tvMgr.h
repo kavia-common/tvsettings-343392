@@ -186,9 +186,8 @@ namespace Plugin {
         tvError_t SyncCMSParamsToDriverCache();
     void GetColorTempStringFromEnum(int value, std::string &toStore);
     void SyncWBparams(void);
-    tvError_t SyncCustomWBValuesToDriverCache(tvDataColor_t WBValues,bool setDuringSync);
-    int GetGainOffsetValue(const char* color,const char*ctrl,tvDataColor_t WBValues,int &rgbType);
-    tvError_t GetCustomWBValuesFromLocalCache(tvDataColor_t &WBValues);
+    tvError_t  SyncWBFromLocalCache( );
+    tvError_t CheckWBMigration();
     tvError_t GetLastSetBacklightForGBF(int &backlight);
     tvError_t SaveSDRHDRBacklightAtInitToDrv(int backlightSDR,int backlightHDR);
     int GetHDR10ParamToSync(int& value,int mode);

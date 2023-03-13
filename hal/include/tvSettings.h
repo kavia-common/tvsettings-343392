@@ -24,6 +24,7 @@
 #include <string>
 #include "tvError.h"
 #include "tvTypes.h"
+#include "mfrMgr.h"
 
 #include <vector>
 
@@ -47,6 +48,9 @@ extern "C"
 #define BACKLIGHT_CURVE_MAX_INDEX     (101)
 #define EXPECTED_FILE_SIZE (512)
 #define GENERIC_MODE_CONFIG_FILE  "/etc/tv/allmodes.conf"
+
+#define ALS_LUT_MAX_INDEX     (513)
+#define ALS_LUT_FILE_NAME  "ALSToBackLightLUT.ini"
 
 typedef void (*tvVideoFormatChangeCB)(tvVideoHDRFormat_t format,void *userData);
 typedef void (*tvVideoContentChangeCB)(tvContentType_t mode,void *userData);
@@ -101,8 +105,17 @@ typedef struct tvBacklightInfo_s{
     int hdrBLCurve[BACKLIGHT_CURVE_MAX_INDEX];
     int defaultBLSDR;
     int defaultBLHDR;
+    int sdrALSCurve[ALS_LUT_MAX_INDEX];
+    int hdrALSCurve[ALS_LUT_MAX_INDEX];
 }tvBacklightInfo_t;
 
+typedef enum tvdeviceBoostMode_s{
+    tvdeviceBoostMode_Normal = 0,
+    tvdeviceBoostMode_Boost,
+    tvdeviceBoostMode_Burst,
+    tvdeviceBoostMode_Reset,
+    tvdeviceBoostMode_Max
+}tvdeviceBoostMode_t;
 
 tvError_t tvInit();
 tvError_t tvSD3toCriSyncInit();
@@ -263,12 +276,9 @@ int ConvertTVColorToVendorColor(tvDataComponentColor_t blComponentColor);
 int ConvertHDRFormatToContentFormat(tvhdr_type_t hdrFormat);
 int GetCustomPQModeIndex(void);
 tvError_t SetCMSState(tvCMS_tunel_t tunelType,tvcomponent_color_type_t colorType,tvcomponent_state_t componentState);
-bool isWBUserDfault(tvDataColor_t wbvalue);
 int GetWBRgbType(const char *color, const char * ctrl);
-tvDataColor_t GetUSerWBValueOnInit(void);
-bool areEqual(tvDataColor_t wbvalueThis,tvDataColor_t wbvalueThat);
 tvError_t SetColorTemperatureUser(int rgbType, int value);
-tvError_t SaveColorTemperatureUser(int rgbType, int value);
+tvError_t SaveColorTemperatureUser(int rgbType, int value,int boost);
 tvError_t SetBacklightInfo(tvBacklightInfo_t *backlightDefaults);
 int GetDriverEquivalentBLForCurrentFmt(int backlight);
 int GetHLGModeIndex(const char * hlgMode);
@@ -282,8 +292,8 @@ tvError_t SetLocalDimmingLevel(int localDimmingLevel);
 tvError_t GetLocalDimmingLevel(int *localDimmingLevel);
 tvError_t SaveLocalDimmingLevel(int sourceInput, int pq_mode,int hdr_type,int value);
 void SwitchEDID(int pqmode);
-tvError_t UpdateEDIDAndSetDimmingLevel(int dimmingLevel);
-void GetLDIMAndEDIDLevel(int dimmingMode,int format,int *dimmingLevel, int *edidLevel);
+tvError_t UpdateEDIDAndSetDimmingLevel(int dimmingLevel,int pqmode);
+void GetLDIMAndEDIDLevel(int dimmingMode,int format,int *dimmingLevel, int *edidLevel,int pqmode);
 tvError_t SaveLowLatencyState( int sourceInput, int pq_mode,int hdr_type,int value );
 tvError_t SetLowLatencyState( int lowLatencyIndex );
 tvError_t GetLowLatencyState(int *lowlatencystate);
@@ -291,6 +301,35 @@ tvError_t SetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsign
 tvError_t GetGammaTable(int colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
 tvError_t SaveGammaTable(int colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
 tvError_t SetGammaPattern(int is_10_bit, int R_Value, int G_Value, int B_Value);
+
+//Gamma
+tvError_t SetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t GetGammaTable(int colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t SaveGammaTable(int colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t SetGammaPattern(int is_10_bit, int R_Value, int G_Value, int B_Value);
+
+void SetGammaTestPoint( int length, unsigned short gamma[ ]);
+void getGammaTestPoint( int *length, unsigned short gamma[]);
+void GetTVGammaTarget(int colorTemp,double *x, double *y);
+int GetMaxGainValue();
+
+//Tmax
+tvError_t SetAmlDvTmaxValue(int value);	
+tvError_t GetAmlDvTmaxValue(int *value);
+tvError_t SaveAmlDvTmaxValue(LDIM_STATE_INDEX state, int value);
+
+tvError_t GetOpenCircuitStatus(int *status);
+tvError_t SetDynamicGamma(double tvGammaValue);
+
+int TVWriteSysfs(const char *path, const char * cmd);
+tvError_t SetGammaPatternMode(bool mode);
+tvError_t SetLDIMRemap(bool mode);
+tvError_t SetWBMode(bool mode);
+tvError_t SetLDIM(bool mode);
+tvError_t SetLDIMSequenceTest(int mode, int delay);
+tvError_t SetDNLPMode(bool mode);
+tvError_t SetLCMode(bool mode);
+tvError_t setDeviceBoostMode(tvdeviceBoostMode_t mode);
 
 #ifdef __cplusplus
 }

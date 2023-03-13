@@ -130,6 +130,10 @@ typedef enum {
     tvColorTemp_WARM,
     tvColorTemp_COLD,
     tvColorTemp_USER,
+    tvColorTemp_BOOST_STANDARD,
+    tvColorTemp_BOOST_WARM,
+    tvColorTemp_BOOST_COLD,
+    tvColorTemp_BOOST_USER,
     tvColorTemp_MAX
 }tvColorTemp_t;
 
@@ -146,6 +150,8 @@ typedef enum {
     tvWakeupSrc_MAX
 }tvWakeupSrcType_t;
 
+#ifndef __TV_DATA_COLOR__
+#define __TV_DATA_COLOR__
 typedef struct _tvDataColor {
      unsigned int r_gain;
      unsigned int g_gain;
@@ -154,6 +160,7 @@ typedef struct _tvDataColor {
      int g_offset;
      int b_offset;
 }tvDataColor_t;
+#endif
 
 typedef struct _tvDataColorSSM {
     unsigned int en;
@@ -310,6 +317,19 @@ typedef enum {
   tvDimmingMode_Global
 }tvDimmingMode_t;
 
+typedef struct _gammaCalibrated {
+     unsigned short r_gamma_offset[256];
+     unsigned short g_gamma_offset[256];
+     unsigned short b_gamma_offset[256];
+}gammaCalibrated_t;
+
+typedef enum _LDIM_STATE_INDEX
+{
+    LDIM_STATE_NONBOOST = 0,
+    LDIM_STATE_BOOST,
+    LDIM_STATE_BURST,
+    LDIM_STATE_MAX,
+} LDIM_STATE_INDEX;
 
 #ifdef __cplusplus
 }
