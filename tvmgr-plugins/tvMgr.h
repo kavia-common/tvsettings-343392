@@ -202,7 +202,8 @@ namespace Plugin {
     tvError_t setAspectRatioZoomSettings(tvDisplayMode_t mode);
     tvError_t getUserSelectedAspectRatio(tvDisplayMode_t* mode);
     void GetDimmingModeStringFromEnum(int value, std::string &toStore);
-
+    void getDynamicAutoLatencyConfig();
+    void BroadcastLowLatencyModeChangeEvent(bool lowLatencyMode);
     };
 
 } // Namespace Plugin.

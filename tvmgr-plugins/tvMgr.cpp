@@ -38,6 +38,7 @@
 
 #include "tr181api.h"
 #include <sys/stat.h>
+#include "rfcapi.h"
 #include <vector>
 
 #define PLUGIN_Lock(lock) pthread_mutex_lock(&lock)
@@ -104,6 +105,7 @@ static char videoDescBuffer[VIDEO_DESCRIPTION_MAX*VIDEO_DESCRIPTION_NAME_SIZE] =
 #define TVSETTINGS_WB_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.WB"
 #define TVSETTINGS_HLGMODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HLGMode"
 #define TVSETTINGS_HDR10MODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HDR10Mode"
+#define TVSETTINGS_DALS_RFC_PARAM "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.TvSettings.DynamicAutoLatency"
 
 #define STRING_DIRTY  ".Dirty."
 #define STRING_PICMODE  "PicMode."
@@ -114,6 +116,7 @@ static char videoDescBuffer[VIDEO_DESCRIPTION_MAX*VIDEO_DESCRIPTION_NAME_SIZE] =
 #define PIC_MODE_MAX 32
 #define RFC_BUFF_MAX 100
 #define GBF_MID_POINT_DEFAULT 100
+static bool m_isDalsEnabled = false;
 static bool appUsesGlobalBackLightFactor = false;
 const char* PLUGIN_IARM_BUS_NAME = "Thunder_Plugins";
 
@@ -656,9 +659,23 @@ namespace Plugin {
         return ret;
     }
 
+void TVMgr::getDynamicAutoLatencyConfig()
+{
+       RFC_ParamData_t param = {0};
+       WDMP_STATUS status = getRFCParameter(TVSETTINGS_RFC_CALLERID, TVSETTINGS_DALS_RFC_PARAM, &param);
+       LOGINFO("RFC value for DALS - %s", param.value);
+       if(WDMP_SUCCESS == status && param.type == WDMP_BOOLEAN && (strncasecmp(param.value,"true",4) == 0)) {
+         m_isDalsEnabled = true;
+         LOGINFO("Value of m_isDalsEnabled is %d", m_isDalsEnabled);
+       }
+       else {
+         LOGINFO("Failed to fetch RFC or DALS is disabled");
+       }
+}
     /* virtual */ const std::string TVMgr::Initialize(PluginHost::IShell* service)
     {
         LOGINFO();
+	getDynamicAutoLatencyConfig();
         try {
             dsVideoPortResolution_t vidResolution;
             device::HdmiInput::getInstance().getCurrentVideoModeObj(vidResolution);
@@ -834,6 +851,14 @@ namespace Plugin {
 
     }
 
+    void TVMgr::BroadcastLowLatencyModeChangeEvent(bool lowLatencyMode)
+    {
+           LOGINFO("Entry:%d\n",lowLatencyMode);
+     	   JsonObject response;
+    	   response["lowLatencyMode"] = lowLatencyMode;
+      	   sendNotify("gameModeEvent", response);
+    }
+
     uint32_t TVMgr::setPictureMode(const JsonObject& parameters, JsonObject& response)
     {
         LOGINFO("Entry\n");
@@ -865,6 +890,15 @@ namespace Plugin {
             else if(!strncmp(prevmode,"filmmaker",strlen(prevmode)) && strncmp(value.c_str(),"filmmaker",strlen(value.c_str())))
                 LOGINFO("%s mode has been disabled",prevmode);
 
+	    LOGINFO("Broadcasting the low latency change event \n");
+
+	    if(m_isDalsEnabled){
+            //GameModebroadcast
+            if(!strncmp(value.c_str(),"game",strlen(value.c_str())) && strncmp(prevmode,"game",strlen(prevmode)))
+                BroadcastLowLatencyModeChangeEvent(1);
+            else if(!strncmp(prevmode,"game",strlen(prevmode)) && strncmp(value.c_str(),"game",strlen(value.c_str())))
+                 BroadcastLowLatencyModeChangeEvent(0);
+	    }
             LOGINFO("Exit : Value : %s \n",value.c_str());
             returnResponse(true, "success");
         }
