@@ -736,6 +736,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
         SyncPQParamsToDriverCache();
 
+        setDefaultAspectRatio();
+
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, &param);
         if ( tr181Success == err )
         {
@@ -800,8 +802,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         {
             LOGWARN("getLocalParam for %s Failed : %s\n", TVSETTINGS_AUTO_BACKLIGHT_MODE_RFC_PARAM, getTR181ErrorString(err));
         }
-
-        setDefaultAspectRatio();
 
         LOGINFO("Initialize : Default tvsettings file : %s\n",rfc_caller_id);
 
