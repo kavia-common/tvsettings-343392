@@ -364,8 +364,8 @@ namespace Plugin {
         registerMethod("setWBCtrl", &TVMgr::setWBCtrl, this);
         registerMethod("getWBCtrl", &TVMgr::getWBCtrl, this);
         registerMethod("enableWBMode", &TVMgr::enableWBMode, this);
-        registerMethod("getVideoResolution", &TVMgr::getVideoResolution, this, {1});
-        registerMethod("getVideoFrameRate", &TVMgr::getVideoFrameRate, this, {1});
+        registerMethod("getVideoResolution", &TVMgr::getVideoResolution, this);
+        registerMethod("getVideoFrameRate", &TVMgr::getVideoFrameRate, this);
 
         registerMethod("getBacklight", &TVMgr::getBacklight2, this, {2});
         registerMethod("getBrightness", &TVMgr::getBrightness2, this, {2});
