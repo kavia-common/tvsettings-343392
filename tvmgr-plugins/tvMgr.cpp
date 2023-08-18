@@ -2507,6 +2507,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         char format[BUFFER_SIZE]={0};
         string identifier;
 
+	memset(&param, 0, sizeof(param));
+
         if(appUsesGlobalBackLightFactor)
         {
             snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
@@ -2517,16 +2519,25 @@ void TVMgr::getDynamicAutoLatencyConfig()
 	}
         else 
         {
-            generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(GetCurrentContentFormat()));
+            generateStorageIdentifierDirty(identifier,"DimmingMode",getContentFormatIndex(GetCurrentContentFormat()),GetCurrentPQIndex());
             if(identifier.empty()){
-                LOGWARN("generateStorageIdentifier failed\n");
+                LOGWARN("generateStorageIdentifierDirty failed\n");
             }
-            
             tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
 
-	    if (err!= tr181Success) {
-                returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
-            }
+	    if (err!= tr181Success) 
+            {
+                identifier.clear();
+                memset(&param, 0, sizeof(param));
+                generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(GetCurrentContentFormat()));
+                if(identifier.empty()){
+                    LOGWARN("generateStorageIdentifier failed\n");
+                }
+		err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+                if (err!= tr181Success) {
+                    returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
+                }
+	    }
         }                
             
         std::string s;
