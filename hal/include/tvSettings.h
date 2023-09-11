@@ -251,6 +251,8 @@ tvError_t ResetComponentSaturation(int color,int defaultValue);
 tvError_t ResetComponentLuma(int color,int defaultValue);
 tvError_t ResetComponentHue(int color,int defaultValue);
 
+bool isCurrentTypeSDR(void);
+bool isCurrentTypeHDR(void);
 bool isCurrentHDRTypeIsSDR(void);
 int GetPanelID(char* panelid);
 void GetDefaultPanelID(char *panelID);

@@ -2118,6 +2118,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::string color;
         std::string ctrl;
         int value;
+        int dimminglevel = 1; // default is dimming ON (boost)
+        tvError_t ret = tvERROR_NONE;
+
         if(parameters.HasLabel("applies") && parameters.HasLabel("color") && parameters.HasLabel("ctrl") && parameters.HasLabel("value"))
         {
             color = parameters["color"].String();
@@ -2157,8 +2160,18 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 } else {
                     //set it to local cache
                     std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
-                    std::string format = isCurrentHDRTypeIsSDR() ? (std::string("sdr")) : (std::string("hdr"));
-                    identifier += format+std::string(".wb.") + color + "." + ctrl;
+
+                    ret = GetLocalDimmingLevel(&dimminglevel);
+                    std::string format= std::string("sdr");
+
+                    if ( isCurrentTypeHDR() &&
+                            ( (dimminglevel==1) || (dimminglevel==2) ) ){
+                        format = std::string("hdr");
+                    }else{
+                        format = std::string("sdr");
+                    }
+
+                    identifier += format + std::string(".wb.") + color + "." + ctrl;
                     tr181ErrorCode_t err = setLocalParam(rfc_caller_id, identifier.c_str(), val.c_str());
                     if ( err != tr181Success ) {
                         LOGWARN("setLocalParam for %s Failed : %s\n", identifier.c_str(), getTR181ErrorString(err));
@@ -2195,6 +2208,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::vector<std::string> index;
         std::string color;
         std::string ctrl;
+        int dimminglevel = 1; // default is dimming ON (boost)
+        tvError_t ret = tvERROR_NONE;
+
         int value;
         if ((parameters.HasLabel("applies")) && (parameters.HasLabel("color")) && (parameters.HasLabel("ctrl")))
         {
@@ -2228,10 +2244,20 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
                 LOGINFO("input source : %s\ncolortemp : %s\ncolor : %s\nctrl : %s\n", inputSrc.c_str(), colorTemp.c_str(), color.c_str(), ctrl.c_str());
                 // Call to HAL API to getWBctrl
-                TR181_ParamData_t param={0};
-                std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
-                std::string format = isCurrentHDRTypeIsSDR() ? (std::string("sdr")) : (std::string("hdr"));
-                identifier += format+std::string(".wb.") + color + "." + ctrl;
+        		TR181_ParamData_t param={0};
+		        std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
+
+                ret = GetLocalDimmingLevel(&dimminglevel);
+                std::string format= std::string("sdr");
+
+                if ( isCurrentTypeHDR() &&
+                        ( (dimminglevel==1) || (dimminglevel==2) ) ){
+                    format = std::string("hdr");
+                }else{
+                    format = std::string("sdr");
+                }
+
+                identifier += format + std::string(".wb.") + color + "." + ctrl;
 
                 tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
                 if ( tr181Success == err )
