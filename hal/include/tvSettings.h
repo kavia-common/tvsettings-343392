@@ -2442,6 +2442,23 @@ tvError_t EnableLocalContrast(bool mode);
 */
 tvError_t SetWakeupConfig(const tvWakeupSrcType_t src_type, const bool value);
 
+/**
+ * @brief Gets current video Source
+ *
+ * This function gets the video Source
+ *
+ * @param[out] currentSource                 - Current video source. Valid value will be a member of ::tvVideoSrcType_t
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_STATE             - Interface is not initialized
+ * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
+ *
+ * @pre tvInit() should be called before calling this API
+ */
+tvError_t GetCurrentSource(tvVideoSrcType_t *currentSource);
 #ifdef __cplusplus
 }
 #endif
