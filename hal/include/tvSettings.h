@@ -310,6 +310,7 @@ tvError_t SaveAmlDvTmaxValue(LDIM_STATE_INDEX state, int value);
 
 tvError_t GetOpenCircuitStatus(int *status);
 tvError_t SetDynamicGamma(double tvGammaValue);
+tvError_t getDynamicGamma(double *tvGammaValue);
 
 int TVWriteSysfs(const char *path, const char * cmd);
 tvError_t SetGammaPatternMode(bool mode);
@@ -320,7 +321,9 @@ tvError_t SetLDIMSequenceTest(int mode, int delay);
 tvError_t SetDNLPMode(bool mode);
 tvError_t SetLCMode(bool mode);
 tvError_t setDeviceBoostMode(tvdeviceBoostMode_t mode);
-
+//ALS
+void setGammaBlPerPqMode(tvVideoHDRFormat_t currentVideoFormat,  int pictureMode);
+char *getPicModeName(int pictureModeValue);
 #ifdef __cplusplus
 }
 #endif
