@@ -99,15 +99,6 @@ typedef struct bl_para_s{
 }bl_para_t;
 #endif
 
-typedef struct tvBacklightInfo_s{
-    int sdrBLCurve[BACKLIGHT_CURVE_MAX_INDEX];
-    int hdrBLCurve[BACKLIGHT_CURVE_MAX_INDEX];
-    int defaultBLSDR;
-    int defaultBLHDR;
-    int sdrALSCurve[ALS_LUT_MAX_INDEX];
-    int hdrALSCurve[ALS_LUT_MAX_INDEX];
-}tvBacklightInfo_t;
-
 typedef enum tvdeviceBoostMode_s{
     tvdeviceBoostMode_Normal = 0,
     tvdeviceBoostMode_Boost,
@@ -280,8 +271,6 @@ tvError_t SetCMSState(tvCMS_tunel_t tunelType,tvcomponent_color_type_t colorType
 int GetWBRgbType(const char *color, const char * ctrl);
 tvError_t SetColorTemperatureUser(int rgbType, int value);
 tvError_t SaveColorTemperatureUser(int rgbType, int value,int boost);
-tvError_t SetBacklightInfo(tvBacklightInfo_t *backlightDefaults);
-int GetDriverEquivalentBLForCurrentFmt(int backlight);
 int GetHLGModeIndex(const char * hlgMode);
 int GetHDR10ModeIndex(const char * hdr10Mode);
 tvError_t SetBacklightFade(int from,int to,int duration);

@@ -166,8 +166,6 @@ namespace Plugin {
         tvError_t setDefaultAspectRatio(void);
         bool isBacklightUsingGlobalBacklightFactor(void);
         tvError_t FillGlobalBacklightStructure(int backlight);
-        tvError_t SetBacklightAtInitAndSaveForBLUsingGBF(void);
-	tvError_t saveBacklightToLocalStoreForGBF(const char* key, const char* value);
 	int ReadBacklightFromTable(char* panelId);
 	int UpdatePQParamsToCache(const char *action,const char *pqParamName ,const char *tr181ParamName,tvPQParameterIndex_t pqParamIndex,int params[]);
 	int GetTheSaveConfigMap(tvSaveFormatsConfig_t formatConfig, tvSavePicModesConfig_t picmodeConfig, tvSourceSaveConfig_t sourceConfig, std::vector<int> &sources,std::vector<int> &picturemodes, std::vector<int> &formats);
@@ -178,7 +176,6 @@ namespace Plugin {
 	int SyncCMSParams(const char *configParam, const char *pqParam,tvCMS_tunel_t tunnel_type);
 	int GetLDIMParamsToSync(int &value,int mode);
 	int InitializeAndSyncLDIM(void);
-	int InitializeSDRHDRBacklight(void);
 	void LocatePQSettingsFile(void);
         tvError_t UpdatePQParamToLocalCache(const char* forParam, int pqmode, int format, int value,bool setNotDelete);
         tvDataComponentColor_t GetComponentColorEnum(std::string colorName);
@@ -188,8 +185,6 @@ namespace Plugin {
     void SyncWBparams(void);
     tvError_t  SyncWBFromLocalCache( );
     tvError_t CheckWBMigration();
-    tvError_t GetLastSetBacklightForGBF(int &backlight);
-    tvError_t SaveSDRHDRBacklightAtInitToDrv(int backlightSDR,int backlightHDR);
     int GetHDR10ParamToSync(int& value,int mode);
     int GetHLGParamToSync(int& value,int mode);
     bool isIARMConnected();
@@ -203,6 +198,7 @@ namespace Plugin {
     void GetDimmingModeStringFromEnum(int value, std::string &toStore);
     void getDynamicAutoLatencyConfig();
     void BroadcastLowLatencyModeChangeEvent(bool lowLatencyMode);
+    uint32_t MigrateBacklightForPerPicMode(void);
     };
 
 } // Namespace Plugin.

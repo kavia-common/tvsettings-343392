@@ -28,7 +28,6 @@
 #include "hdmiIn.hpp"
 
 #include "tvMgr.h"
-#include "bl_table.h"
 #include "als_bl_iniparser.h"
 #include <iostream>
 
@@ -729,6 +728,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         //UpdatePicModeIndex
         GetAllSupportedPicModeIndex(pic_mode_index);
 
+        MigrateBacklightForPerPicMode();
+
         //LocateDefaultPQSettingsFile
         LocatePQSettingsFile();
 
@@ -754,16 +755,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         else
         {
             LOGWARN("getLocalParam for %s Failed : %s\n", TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, getTR181ErrorString(err));
-        }
-
-
-        //Initialize Backlight
-        if(appUsesGlobalBackLightFactor)
-        {
-            if(!InitializeSDRHDRBacklight())
-                LOGINFO("InitializeSDRHDRBacklight() : Success\n");
-            else
-                LOGWARN("InitializeSDRHDRBacklight() : Failed\n");
         }
 
         tvBacklightMode_t blMode = tvBacklightMode_NONE;
@@ -905,54 +896,143 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
     }
 
+    uint32_t TVMgr::MigrateBacklightForPerPicMode(){
+        int ret = 0;
+        TR181_ParamData_t param={0};
+        int backlightSDR = -1;
+        int backlightHDR = -1;
+        std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
+        identifier += "Backlight.Migration";
+
+        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+        if( tr181Success == err ){
+            if(std::stoi(param.value) == 1){
+                LOGINFO("Backlight migration already completed. No need to migrate again.\n");
+                return ret;
+            }
+        }
+
+        //Get Old Dirty Values Set By User with old format
+        err = getLocalParam(rfc_caller_id, TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM, &param);
+        if ( tr181Success == err )
+        {
+            backlightSDR = std::stoi(param.value);
+        }
+
+        err = getLocalParam(rfc_caller_id, TVSETTINGS_BACKLIGHT_HDR_RFC_PARAM, &param);
+        if ( tr181Success == err )
+        {
+            backlightHDR = std::stoi(param.value);
+        }
+
+        if(backlightSDR == -1 && backlightHDR == -1){
+            return ret;
+        }
+
+        //Set Old Dirty Values Set By User with new format
+        unsigned int contentFormats=0;
+        unsigned short numberOfSupportedFormats =  0;
+        GetSupportedContentFormats(&contentFormats,&numberOfSupportedFormats);
+
+        for(unsigned int fmtIdx = 0; (fmtIdx<sizeof(uint32_t) * 8 && numberOfSupportedFormats); fmtIdx++){
+            tvhdr_type_t formatToStore = (tvhdr_type_t)ConvertVideoFormatToHDRFormat((tvVideoHDRFormat_t)(contentFormats&(1<<fmtIdx)));
+            if(formatToStore != HDR_TYPE_NONE){
+                int backlight;
+                if(formatToStore == HDR_TYPE_SDR){
+                    if (backlightSDR == -1)
+                        continue;
+                    backlight = backlightSDR;
+                } else {
+                    if (backlightHDR == -1)
+                        continue;
+                    backlight = backlightHDR;
+                }
+
+                for(int mode = 0; mode < numberModesSupported; mode++){
+                    ret |= UpdatePQParamToLocalCache("Backlight", pic_mode_index[mode], formatToStore, backlight, true);
+                    LOGINFO("pic_mode_index[mode] : %d, formatToStore : %d\n",pic_mode_index[mode],formatToStore);
+                }
+            }
+        }
+
+        std::string value = "1";
+        err = setLocalParam(rfc_caller_id, identifier.c_str(), value.c_str());
+        if ( err != tr181Success ){
+            LOGINFO("Enable Backlight migration flag failed.\n");
+        }
+
+        return ret;
+    }
+
     uint32_t TVMgr::getBacklight(const JsonObject& parameters, JsonObject& response)
     {
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
-        int backlight;
-        tvError_t ret = tvERROR_NONE;
+        TR181_ParamData_t param;
+        string identifier;
 
-        if(appUsesGlobalBackLightFactor){
-            ret = GetLastSetBacklightForGBF(backlight);
-        }else{
-            ret = GetBacklight(&backlight);
+        generateStorageIdentifierDirty(identifier,"Backlight",getContentFormatIndex(GetCurrentContentFormat()),GetCurrentPQIndex());
+        if(identifier.empty()){
+            LOGWARN("generateStorageIdentifierDirty failed\n");
         }
-        if(ret != tvERROR_NONE) {
-            returnResponse(false, getErrorString(ret).c_str());
+        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+        if (err!= tr181Success)
+        {
+            identifier.clear();
+            memset(&param, 0, sizeof(param));
+            generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(GetCurrentContentFormat()));
+            if(identifier.empty()){
+                LOGWARN("generateStorageIdentifier failed\n");
+            }
+            err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+            if (err!= tr181Success) {
+                returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
+            }
         }
-        else {
-            response["backlight"] = std::to_string(backlight);
-            LOGINFO("Backlight Value: %d\n", backlight);
-            returnResponse(true, "success");
-        }
+        std::string s;
+        s+=param.value;
+        response["backlight"] = s;
+        LOGINFO("Backlight Value: %s\n", param.value);
+        returnResponse(true, "success");
     }
 
     uint32_t TVMgr::getBacklight2(const JsonObject& parameters, JsonObject& response)
     {
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
-        int backlight;
+        TR181_ParamData_t param;
+        string identifier;
         JsonObject range;
         JsonObject backlightObj;
         range["From"] = 0;
         range["To"] = 100;
         backlightObj["Range"] = range;
-        tvError_t ret = tvERROR_NONE;
 
-        if(appUsesGlobalBackLightFactor){
-            ret = GetLastSetBacklightForGBF(backlight);
-        }else{
-            ret = GetBacklight(&backlight);
+
+        generateStorageIdentifierDirty(identifier,"Backlight",getContentFormatIndex(GetCurrentContentFormat()),GetCurrentPQIndex());
+        if(identifier.empty()){
+            LOGWARN("generateStorageIdentifierDirty failed\n");
         }
-        if(ret != tvERROR_NONE) {
-            returnResponse(false, getErrorString(ret).c_str());
+        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+        if (err!= tr181Success)
+        {
+            identifier.clear();
+            memset(&param, 0, sizeof(param));
+            generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(GetCurrentContentFormat()));
+            if(identifier.empty()){
+                LOGWARN("generateStorageIdentifier failed\n");
+            }
+            err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+            if (err!= tr181Success) {
+                returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
+            }
         }
-        else {
-            backlightObj["Setting"] = std::to_string(backlight);
-            response["Backlight"] = backlightObj;
-            LOGINFO("Exit : Backlight Value: %d\n", backlight);
-            returnResponse(true, "success");
-        }
+        std::string s;
+        s+=param.value;
+        backlightObj["Setting"] = s;
+        response["Backlight"] = backlightObj;
+        LOGINFO("Exit : Backlight Value: %s\n",param.value);
+        returnResponse(true, "success");
     }
 
     uint32_t TVMgr::setBacklight(const JsonObject& parameters, JsonObject& response)
@@ -968,10 +1048,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         returnIfParamNotFound(value);
         backlight = std::stoi(value);
 
-        if(appUsesGlobalBackLightFactor){
-            int convertedBL = GetDriverEquivalentBLForCurrentFmt(backlight);// 100scale/255
-            backlight = convertedBL;
-        }
         ret = SetBacklight(backlight);
         if(ret != tvERROR_NONE) {
             LOGWARN("Failed to set backlight\n");
@@ -984,8 +1060,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
             if(retval != 0) {
                 LOGWARN("Failed to Save Backlight to ssm_data\n");
             }
-            if(appUsesGlobalBackLightFactor)
-                saveBacklightToLocalStoreForGBF("Backlight",value.c_str());
+
             LOGINFO("Exit : setBacklight successful to value: %d\n",backlight);
             returnResponse(true, "success");
         }
@@ -2119,7 +2194,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::string ctrl;
         int value;
         int dimminglevel = 1; // default is dimming ON (boost)
-        tvError_t ret = tvERROR_NONE;
 
         if(parameters.HasLabel("applies") && parameters.HasLabel("color") && parameters.HasLabel("ctrl") && parameters.HasLabel("value"))
         {
@@ -2211,7 +2285,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         int dimminglevel = 1; // default is dimming ON (boost)
         tvError_t ret = tvERROR_NONE;
 
-        int value;
         if ((parameters.HasLabel("applies")) && (parameters.HasLabel("color")) && (parameters.HasLabel("ctrl")))
         {
             color = parameters["color"].String();
@@ -2793,22 +2866,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         PLUGIN_Lock(tvLock);
         tvError_t ret = tvERROR_NONE;
         int backlight=0;
-
-        if(appUsesGlobalBackLightFactor){
-            tr181ErrorCode_t err = clearLocalParam(rfc_caller_id, TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM);
-            if ( err != tr181Success ) {
-                LOGWARN("ClearLocalParam for %s Failed : %s\n", TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM, getTR181ErrorString(err));
-                ret = tvERROR_GENERAL;
-            }
-            else {
-                LOGINFO("ClearLocalParam for %s Successful\n", TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM);
-            }
-            err = clearLocalParam(rfc_caller_id, TVSETTINGS_BACKLIGHT_HDR_RFC_PARAM);
-            if ( err != tr181Success ) {
-                LOGWARN("ClearLocalParam for %s Failed : %s\n", TVSETTINGS_BACKLIGHT_HDR_RFC_PARAM, getTR181ErrorString(err));
-                ret = tvERROR_GENERAL;
-            }
-        }
 
         /* non backlight factor path */
         {
@@ -3454,132 +3511,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
             }
         }
         return ret;
-    }
-
-    tvError_t TVMgr::SetBacklightAtInitAndSaveForBLUsingGBF(void)
-    {
-        tvError_t ret = tvERROR_NONE;
-        TR181_ParamData_t param={0};
-        int backlightSDR=0;
-        int backlightHDR=0;
-
-        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM, &param);
-        if ( tr181Success == err )
-        {
-            backlightSDR=GetDriverEquivalentBLForCurrentFmt(std::stoi(param.value));
-        }
-        else
-        {
-            LOGERR("Default BL for SDR can't be read \n");
-            ret = tvERROR_GENERAL;
-        }
-
-        if(ret == tvERROR_NONE)
-        {
-            memset(&param, 0, sizeof(param));
-            err = getLocalParam(rfc_caller_id, TVSETTINGS_BACKLIGHT_HDR_RFC_PARAM, &param);
-            if ( tr181Success == err )
-            {
-                backlightHDR=GetDriverEquivalentBLForCurrentFmt(std::stoi(param.value));
-            }
-            else
-            {
-                LOGERR("Default BL for HDR can't be read \n");
-                ret = tvERROR_GENERAL;
-            }
-        }
-
-        if(ret == tvERROR_NONE)
-        {
-            int backlight = isCurrentHDRTypeIsSDR()?backlightSDR:backlightHDR;
-            ret = SetBacklight(backlight);
-            if(ret != tvERROR_NONE) {
-                LOGERR("Failed to set backlight at init \n");
-            }
-            else
-            {
-                ret = SaveSDRHDRBacklightAtInitToDrv(backlightSDR,backlightHDR);
-            }
-        }
-        return ret;
-    }
-
-    tvError_t TVMgr::saveBacklightToLocalStoreForGBF(const char* key, const char* value)
-    {
-        tvError_t ret = tvERROR_NONE;
-        tr181ErrorCode_t err;
-        const char * paramToSet = isCurrentHDRTypeIsSDR()?TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM:TVSETTINGS_BACKLIGHT_HDR_RFC_PARAM;
-
-        err = setLocalParam(rfc_caller_id, paramToSet, value);
-        if ( err != tr181Success ) {
-            LOGWARN("setLocalParam for %s Failed : %s\n", paramToSet, getTR181ErrorString(err));
-            ret = tvERROR_GENERAL;
-        }
-        else {
-            LOGINFO("setLocalParam %s Successful, Value: %s\n", paramToSet,value);
-        }
-        return ret;
-    }
-
-    int TVMgr::ReadBacklightFromTable(char *panelId)
-    {
-        tvBacklightInfo_t  blInfo = {0};
-
-        std::string temp_panelid=std::string(panelId);
-        temp_panelid=std::string(temp_panelid.rbegin(),temp_panelid.rend());//reverse
-        std::string delimiter="_";
-        temp_panelid=temp_panelid.erase(0, temp_panelid.find(delimiter) + delimiter.length());//remove the first _ token
-        temp_panelid=std::string(temp_panelid.rbegin(),temp_panelid.rend());  //reverse again
-
-        LOGINFO("%s: Looking at %s / %s for BLT \n",__FUNCTION__,panelId,temp_panelid.c_str());
-
-        try
-        {
-            CIniFile inFile(BACKLIGHT_FILE_NAME);
-
-            for(int i = 0 ; i < BACKLIGHT_CURVE_MAX_INDEX; i++ )
-            {
-                std::string s;
-                s = temp_panelid+ "_" + std::string("SDR") + ".bl_" + std::to_string(i);
-                blInfo.sdrBLCurve[i] = inFile.Get<int>(s);
-                LOGINFO("bl_table_sdr[%d] = %u\n", i, blInfo.sdrBLCurve[i] );
-            }
-
-            for(int j = 0 ; j < BACKLIGHT_CURVE_MAX_INDEX; j++ )
-            {
-                std::string s;
-                s = temp_panelid+ "_" + std::string("HDR") + ".bl_" + std::to_string(j);
-                blInfo.hdrBLCurve[j] = inFile.Get<int>(s);
-                LOGINFO("bl_table_hdr[%d] = %u\n", j, blInfo.hdrBLCurve[j] );
-            }
-
-	     CIniFile alsFile(ALS_LUT_FILE_NAME);
-
-	    for(int i = 0 ; i < ALS_LUT_MAX_INDEX; i++ )
-            {
-                std::string s;
-                s = temp_panelid+ "_" + std::string("SDR") + ".ALS_" + std::to_string(i);
-                blInfo.sdrALSCurve[i] = alsFile.Get<int>(s);
-                s.clear();
-                s = temp_panelid+ "_" + std::string("HDR") + ".ALS_" + std::to_string(i);
-		blInfo.hdrALSCurve[i] = alsFile.Get<int>(s);
-                LOGINFO("als_table_sdr[%d] = %u\n", i, blInfo.sdrALSCurve[i] );
-                LOGINFO("als_table_hdr[%d] = %u\n", i, blInfo.hdrALSCurve[i] );
-            }
-        }
-
-        catch(const boost::property_tree::ptree_error &e)
-        {
-            LOGERR("%s: error %s::config table entry not found in ini file\n",__FUNCTION__,e.what());
-            return -1;
-        }
-
-        {
-            blInfo.defaultBLSDR = defaultSDR;
-            blInfo.defaultBLHDR = defaultHDR;
-            SetBacklightInfo(&blInfo);
-        }
-        return 0;
     }
 
     int TVMgr::ReadConifgEntryValues(const char* action, const char *param,unsigned int &forSource,unsigned int  &forFormat,unsigned int &forPicMode )
@@ -4233,7 +4164,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         int ret=0;
         char format[BUFFER_SIZE]={0};
         int params[3]={0};//Set param array members to zero
-        TR181_ParamData_t param;
 
         //Remove unwanted DimmingMode Entries from localstore
 	if( ! appUsesGlobalBackLightFactor )
@@ -4268,49 +4198,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
             }
         }
 
-        return ret;
-    }
-
-    int TVMgr::InitializeSDRHDRBacklight()
-    {
-        char panelId[20] = {0};
-        int val=GetPanelID(panelId);
-        int ret=0;
-
-        if (val != 0)
-        {
-            LOGERR("Failed to read panel id!!! Set 55 panel as default\n");
-            memset(panelId,0,sizeof(panelId));
-            GetDefaultPanelID(panelId);
-            LOGINFO("Panel ID : %s \n",panelId);
-        }
-        else
-            LOGINFO("Read panel id ok [%s] \n", panelId);
-
-        /* Load Default Panel ID for Converter Boards*/
-        if(strncmp(panelId,TVSETTINGS_CONVERTERBOARD_PANELID,strlen(TVSETTINGS_CONVERTERBOARD_PANELID))==0)
-        {
-            memset(panelId,0,sizeof(panelId));
-            GetDefaultPanelID(panelId);
-            LOGINFO("Load 55 panel values as default panel ID : %s\n",panelId);
-        }
-
-        val=ReadBacklightFromTable(panelId);
-        if(val == 0)
-            LOGINFO("Backlight read success from backlight_default.ini\n");
-        else
-            LOGWARN("Backlight read failed from backlight_default.ini\n");
-
-        ret=SetBacklightAtInitAndSaveForBLUsingGBF();
-        if(ret == tvERROR_NONE)
-        {
-            LOGINFO("SetBacklightAtInitAndSaveForBLUsingGBF: success\n");
-        }
-        else
-        {
-            ret=-1;
-            LOGWARN("SetBacklightFromLocalStore(): Failed\n");
-        }
         return ret;
     }
 
@@ -4355,15 +4242,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
     {
         tvError_t ret = tvERROR_NONE;
         std::string key;
-
-        if((!strncmp(forParam,"Backlight",strlen("Backlight")))&&
-            appUsesGlobalBackLightFactor)
-        {
-            /* Do nothing this global BLF using single values for SDR and HDR
-             * stored only once per format and handled separately
-             */
-            return ret;
-        }
 
         format=ConvertHDRFormatToContentFormat((tvhdr_type_t)format);
         key.clear();
@@ -4682,7 +4560,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     if ( err != tr181Success )
                         LOGWARN("setLocalParam for %s Failed : %s\n", key.c_str(), getTR181ErrorString(err));
                     else
-                        LOGINFO("setLocalParam for %s Successful, Value: %d\n", key.c_str(), param.value);
+                        LOGINFO("setLocalParam for %s Successful, Value: %s\n", key.c_str(), param.value);
 
                     key.clear();
 
@@ -4713,46 +4591,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
             LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
         else
             LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
-    }
-
-    tvError_t TVMgr::GetLastSetBacklightForGBF(int &backlight)
-    {
-        tvError_t ret = tvERROR_NONE;
-        TR181_ParamData_t param={0};
-
-        const char * paramToRead = isCurrentHDRTypeIsSDR()?TVSETTINGS_BACKLIGHT_SDR_RFC_PARAM:TVSETTINGS_BACKLIGHT_HDR_RFC_PARAM;
-
-        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, paramToRead, &param);
-        if ( tr181Success == err )
-        {
-            backlight = std::stoi(param.value);
-        }
-        else
-        {
-            LOGWARN("Reading %s fails \n",paramToRead);
-            ret = tvERROR_GENERAL;
-        }
-
-        return ret;
-    }
-
-    tvError_t TVMgr::SaveSDRHDRBacklightAtInitToDrv(int backlightSDR,int backlightHDR)
-    {
-        tvError_t ret = tvERROR_NONE;
-
-        for(int lCount=0;lCount<numberModesSupported;lCount++)
-        {
-            if(tvERROR_NONE != SaveBacklight(SAVE_FOR_ALL_SOURCES, pic_mode_index[lCount],(int)HDR_TYPE_SDR,backlightSDR)||
-                tvERROR_NONE != SaveBacklight(SAVE_FOR_ALL_SOURCES, pic_mode_index[lCount],(int)HDR_TYPE_HDR10,backlightHDR) ||
-                tvERROR_NONE != SaveBacklight(SAVE_FOR_ALL_SOURCES, pic_mode_index[lCount],(int)HDR_TYPE_HLG,backlightHDR) ||
-                tvERROR_NONE != SaveBacklight(SAVE_FOR_ALL_SOURCES, pic_mode_index[lCount],(int)HDR_TYPE_DOVI,backlightHDR))
-            {
-                ret = tvERROR_GENERAL;
-                LOGWARN("BL update failed for picmode %d\n",pic_mode_index[lCount]);
-                break;
-            }
-        }
-        return ret;
     }
 
     uint32_t TVMgr::resetPictureMode(const JsonObject& parameters, JsonObject& response)
