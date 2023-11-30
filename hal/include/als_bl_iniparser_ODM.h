@@ -17,6 +17,7 @@
 * limitations under the License.
 */
 
+//This is a ODM specific header file. To be depricated.
 #include <iostream>
 #include <boost/filesystem.hpp>
 #include <boost/property_tree/ini_parser.hpp>

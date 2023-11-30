@@ -1,10 +1,10 @@
 /*
-* If not stated otherwise in this file or this component's LICENSE file the
+* If not stated otherwise in this file or this component's Licenses.txt file the
 * following copyright and licenses apply:
 *
-* Copyright 2022 Sky UK
+* Copyright 2016 RDK Management
 *
-* Licensed under the Apache License, Version 2.0 (the "License");
+* Licensedunder the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
 * You may obtain a copy of the License at
 *
@@ -17,6 +17,27 @@
 * limitations under the License.
 */
 
+/**
+* @addtogroup HPK HPK
+* @{
+**/
+
+/**
+* @defgroup TV_Settings TV Settings Module
+* @{
+**/
+
+/**
+* @defgroup TV_Settings_HAL TV Settings HAL
+* @{
+**/
+
+/**
+* @defgroup TV_Error_H TV Error Header
+* @{
+**/
+
+
 #ifndef _TV_ERROR_H
 #define _TV_ERROR_H
 
@@ -25,12 +46,14 @@ extern "C"
 {
 #endif
 
-typedef enum {
-    tvERROR_NONE = 0,
-    tvERROR_GENERAL,
-    tvERROR_OPERATION_NOT_SUPPORTED,
-    tvERROR_INVALID_PARAM,
-    tvERROR_INVALID_STATE
+/* Error codes returned by tvSetting HAL */
+typedef enum
+{
+    tvERROR_NONE = 0,                   //!< No error
+    tvERROR_GENERAL,                    //!< Other errors from drivers
+    tvERROR_OPERATION_NOT_SUPPORTED,    //!< Operation not supported
+    tvERROR_INVALID_PARAM,              //!< Invalid Parameter error
+    tvERROR_INVALID_STATE               //!< Invalid State error
 }tvError_t;
 
 #ifdef __cplusplus
@@ -38,3 +61,8 @@ typedef enum {
 #endif
 
 #endif //_TV_ERROR_H
+
+/** @} */ // End of TV_Error_H
+/** @} */ // End of TV_Settings_HAL
+/** @} */ // End of TV_Settings
+/** @} */ // End of HPK

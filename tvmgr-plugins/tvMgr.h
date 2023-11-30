@@ -25,12 +25,49 @@
 #include "Module.h"
 #include "utils.h"
 #include "tvTypes.h"
+#include "tvTypesODM.h"
 #include "tvError.h"
 #include "AbstractPlugin.h"
 
 #define PRODUCT_CONFIG "tvproduct_config.ini"
+#define EXPECTED_FILE_SIZE (512)  
+#define ARE_SAME_STRINGS(STR1,STR2) (!strncmp(STR1,STR2,strlen(STR2)))
 #define DECLARE_JSON_RPC_METHOD(method) \
 uint32_t method(const JsonObject& parameters, JsonObject& response);
+
+typedef enum tvSourceSaveConfig {
+    SOURCE_SAVE_FOR_ALL = 0,
+    SOURCE_SAVE_FOR_INDIVIDUAL,
+    SOURCE_SAVE_FOR_GROUPED ,
+    SOURCE_SAVE_FOR_MAX
+}tvSourceSaveConfig_t;
+
+typedef enum tvSaveFormatsConfig {
+    CONTENT_FORMAT_SAVE_FOR_ALL=0,
+    CONTENT_FORMAT_SAVE_FOR_CURRENT,
+    CONTENT_FORMAT_SAVE_FOR_GROUPED,
+    CONTENT_FORMAT_SAVE_FOR_DV_ONLY,
+    CONTENT_FORMAT_SAVE_FOR_NON_DV,
+    CONTENT_FORMAT_SAVE_FOR_HDR10_ONLY,
+    CONTENT_FORMAT_SAVE_FOR_HLG_ONLY,
+    CONTENT_FORMAT_SAVE_MAX
+}tvSaveFormatsConfig_t;
+
+typedef enum tvSavePicModesConfig {
+    PIC_MODE_SAVE_FOR_ALL=0,
+    PIC_MODE_FORMAT_SAVE_FOR_CURRENT,
+    PIC_MODE_FORMAT_SAVE_MAX
+}tvSavePicModesConfig_t;
+
+int GetDolbyModeIndex(const char * dolbyMode);
+int ConvertTVColorToVendorColor(tvDataComponentColor_t blComponentColor);
+tvRGBType_t GetWBRgbType(const char *color, const char * ctrl);
+void splitstringsfrombuffer(char *buffer, char *availableModes, unsigned short *totalcount);
+int GetHDR10ModeIndex(const char * hdr10Mode);
+int GetHLGModeIndex(const char * hlgMode);
+bool isCurrentFormatSDR(void);
+static int GetCurrentPQIndex();
+static tvPictureMode_t GetTVPictureModeIndex(const char * pictureMode);
 
 namespace WPEFramework {
 namespace Plugin {
@@ -143,7 +180,7 @@ namespace Plugin {
         virtual const std::string Initialize(PluginHost::IShell* service);
         virtual void Deinitialize(PluginHost::IShell* service);
         virtual std::string Information() const;
-        void NotifyVideoFormatChange(tvVideoHDRFormat_t format);
+        void NotifyVideoFormatChange(tvVideoFormatType_t format);
         void NotifyVideoContentChange(tvContentType_t mode);
         void NotifyVideoResolutionChange(tvResolutionParam_t resolution);
         void NotifyVideoFrameRateChange(tvVideoFrameRate_t frameRate);
@@ -166,14 +203,13 @@ namespace Plugin {
         tvError_t setDefaultAspectRatio(void);
         bool isBacklightUsingGlobalBacklightFactor(void);
         tvError_t FillGlobalBacklightStructure(int backlight);
-	int ReadBacklightFromTable(char* panelId);
 	int UpdatePQParamsToCache(const char *action,const char *pqParamName ,const char *tr181ParamName,tvPQParameterIndex_t pqParamIndex,int params[]);
 	int GetTheSaveConfigMap(tvSaveFormatsConfig_t formatConfig, tvSavePicModesConfig_t picmodeConfig, tvSourceSaveConfig_t sourceConfig, std::vector<int> &sources,std::vector<int> &picturemodes, std::vector<int> &formats);
         int ReadConifgEntryValues(const char* action, const char *param,unsigned int &forSource,unsigned int  &forFormat,unsigned int &forPicMode );
 	int GetDimmingModeIndex(const char* mode);
         int GetPQParamsToSync (const char *forParam,int pqmode,int format, int& value,bool cms=false,int tunnel_type=0);
 	int GetDolbyParamToSync(int& value,int mode);
-	int SyncCMSParams(const char *configParam, const char *pqParam,tvCMS_tunel_t tunnel_type);
+	int SyncCMSParams(const char *configParam, const char *pqParam,tvComponentType_t tunnel_type);
 	int GetLDIMParamsToSync(int &value,int mode);
 	int InitializeAndSyncLDIM(void);
 	void LocatePQSettingsFile(void);
