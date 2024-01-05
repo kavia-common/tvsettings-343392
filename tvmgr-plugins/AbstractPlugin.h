@@ -153,6 +153,7 @@ namespace WPEFramework {
                 return(std::string());
             }
 
+#if ((THUNDER_VERSION == 2) || (THUNDER_VERSION == 4) && (THUNDER_VERSION_MINOR == 2))
             // Note: PluginHost::JSONRPC::Notify aren't virtual!
             uint32_t Notify(const std::string& event)
             {
@@ -186,6 +187,7 @@ namespace WPEFramework {
 
                 return ret;
             }
+#endif
 
         private:
             std::unordered_map<uint8_t, WPEFramework::Core::JSONRPC::Handler*> m_versionHandlers;
