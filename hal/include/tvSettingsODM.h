@@ -1,6 +1,44 @@
+/*
+* If not stated otherwise in this file or this component's LICENSE file the
+* following copyright and licenses apply:
+*
+* Copyright 2016 RDK Management
+*
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+* http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
+
+/**
+* @addtogroup HPK HPK
+* @{
+**/
+
+/**
+* @defgroup TV_Settings TV Settings Module
+* @{
+**/
+
+/**
+* @defgroup TV_Settings_HAL TV Settings HAL
+* @{
+**/
+
+/**
+* @defgroup TV_SETTINGS_ODM_H TV Types Header
+* @{
+**/
+
 #ifndef _TV_SETTINGS_ODM_H
 #define _TV_SETTINGS_ODM_H
-
 #include "tvTypesODM.h"
 
 #ifdef __cplusplus
@@ -10,6 +48,7 @@ extern "C"
 
 /**
  * @brief Gets supported video formats of the system. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns all the supported content formats. 
  *
@@ -29,6 +68,7 @@ tvError_t GetSupportedVideoFormatsODM(unsigned int * videoFormats,unsigned short
 
 /**
  * @brief Gets current video format. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function gets the video format value of the current primary video played on TV
  *
@@ -46,6 +86,7 @@ tvVideoHDRFormat_t GetCurrentVideoFormatODM(void);
 
 /**
  * @brief Gets supported backlight dimming modes of the system.  To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns all the supported backlight dimming modes.
  *
@@ -65,6 +106,7 @@ tvError_t GetTVSupportedDimmingModesODM(char **dimmingModes,unsigned short *numD
 
 /**
  * @brief Returns ::tvhdr_type_t enum for given ::tvVideoHDRFormat_t enum. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function ::tvhdr_type_t enum for given ::tvVideoHDRFormat_t enum.
  *
@@ -78,6 +120,7 @@ int ConvertVideoFormatToHDRFormatODM(tvVideoHDRFormat_t videoFormat);
 
 /**
  * @brief Returns ::tvVideoHDRFormat_t enum for given ::tvhdr_type_t enum. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function ::tvhdr_type_t enum for given ::tvhdr_type_t enum.
  *
@@ -91,6 +134,7 @@ int ConvertVideoFormatToHDRFormatODM(tvVideoHDRFormat_t videoFormat);
 
 /**
  * @brief Stores the new gamma test points in non volatile area. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function stores the new gamma test points in non volatile area.
  *
@@ -103,6 +147,7 @@ void SetGammaTestPoint( int length, unsigned short gamma[ ]);
 
 /**
  * @brief Stores the new gamma test points in non volatile area. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns the gamma test points that is default or the last stored value using SetGammaTestPoint API.
  *
@@ -115,6 +160,7 @@ void GetGammaTestPoint( int *length, unsigned short gamma[]);
 
 /**
  * @brief Sets the white balance control. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function sets the white balance for a specific source, color, color temperature and control.
  *
@@ -137,6 +183,7 @@ tvError_t SetWBctrl(char *inputSrc, char *colorTemp,char *color, char *ctrl, int
 
 /**
  * @brief Gets the current white balance control. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function gets the white balance for a specific source, color, color temperature and control.
  *
@@ -159,11 +206,13 @@ tvError_t GetWBctrl(char *inputSrc, char *colortemp, char *color, char *ctrl, in
 
 /**
  * @brief Saves the color temperature to driver cache. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function saves the color temperature for user to driver cache file
  *
  * @param[in] rgbType               - RGB type. Valid value will be a member of ::tvRGBType_t
  * @param[in] value                 - Color temperature value to be set. Valid range : for gain (0 to 2047) , for offset (-1024 to 1024)
+ * @param[in] boost                 - boost or nonboost
  *
  * @return tvError_t
  *
@@ -178,10 +227,11 @@ tvError_t SaveColorTemperatureUser(tvRGBType_t rgbType, int value,int boost);
 
 /**
  * @brief Gets the current CMS default value. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns the default CMS value
  *
- * @param[out] color_tunel_type      - Color Tunnel type. Valid value will be a member of ::tvCMS_tunel_t
+ * @param[out] component_type      - Component type. Valid value will be a member of ::tvComponentType_t
  *
  * @return int
  *
@@ -196,6 +246,7 @@ tvError_t SaveColorTemperatureUser(tvRGBType_t rgbType, int value,int boost);
 
 /**
  * @brief Returns Panel ID information. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns the panel ID string.
  *
@@ -212,6 +263,7 @@ int GetPanelIDODM(char* panelid);
 
 /**
  * @brief Reads the WB/Gamma/Peak brightness calibration info and passes it to the PQ drivers at bootup. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function reads the WB/Gamma/Peak brightness calibration info and passes it to the PQ drivers at bootup.
  *
@@ -229,6 +281,7 @@ tvError_t TvSyncCalibrationInfoODM();       //Reading from Serialisation area ca
 
 /**
  * @brief Reads PQ capability information sections from the specified file. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function reads PQ capability information sections from the specified file. The file format is predefined and a template file is supplied by RDK.
  *
@@ -250,12 +303,13 @@ tvError_t ReadAllModeConfigfileODM(const char *file, char *cpybuffer, const char
 
 /**
  * @brief Gets the supported DV modes and their count.  To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns the supported Dolby Vision modes and their count
  *
  * @param[out] dvModes[]            - List of available DV modes. Refer ::pic_modes_t and ::tvDolbyMode_t @n
  *                                    Valid values are "dark" and & "bright" for ::pic_modes_t.name @n
- *                                    Valid values are member of ::tvDolbyMode_t.tvDolbyMode_Dark and ::tvDolbyMode_t.tvDolbyMode_Bright @n
+ *                                    Valid values are member of ::tvDolbyMode_t tvDolbyMode_Dark and ::tvDolbyMode_t tvDolbyMode_Bright @n
  *                                    for ::pic_modes_t.value.
  * @param[out] count                - Count of supported DV modes. Max and min is 2
  *
@@ -274,6 +328,7 @@ tvError_t GetTVSupportedDolbyVisionModesODM(pic_modes_t *dvModes[],unsigned shor
 
 /**
  * @brief Sets dolby vision mode. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function sets the Dolby vision mode in Dolby vision core.
  * The change takes effect for current primary video source selected, primary video format if handled via Dolby vision core 
@@ -301,12 +356,13 @@ tvError_t SetTVDolbyVisionModeODM(const char * dolbyMode);
 
 /**
  * @brief Gets the supported HLG modes and their count. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns the supported HLG modes and their count
  *
  * @param[out] dvModes[]            - List of available HLG modes. Refer ::pic_modes_t and ::tvDolbyMode_t @n
  *                                    Valid values are "dark" and & "bright" for ::pic_modes_t.name @n
- *                                    Valid values are member of ::tvDolbyMode_t.tvHLGMode_Dark and ::tvDolbyMode_t.tvHLGMode_Bright @n
+ *                                    Valid values are member of ::tvDolbyMode_t tvHLGMode_Dark and ::tvDolbyMode_t tvHLGMode_Bright @n
  *                                    for ::pic_modes_t.value.
  * @param[out] count                - Count of supported HLG modes. Max and min is 2
  *
@@ -323,6 +379,7 @@ tvError_t GetTVSupportedHLGModesODM(pic_modes_t *dvModes[],unsigned short *count
 
 /**
  * @brief Sets the HLG mode. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function sets the HLG mode in Dolby vision core.
  * The change takes effect for current primary video source selected, primary video format if handled via Dolby vision core 
@@ -348,12 +405,13 @@ tvError_t SetTVHLGModeODM(const char * hlgMode);
 
 /**
  * @brief Gets the supported HDR10 modes and their count. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function returns the supported HDR10 modes and their count
  *
  * @param[out] dvModes[]            - List of available HDR10 modes. Refer ::pic_modes_t and ::tvDolbyMode_t @n
  *                                    Valid values are "dark" and & "bright" for ::pic_modes_t.name @n
- *                                    Valid values are member of ::tvDolbyMode_t.tvHDR10Mode_Dark and ::tvDolbyMode_t.tvHDR10Mode_Bright @n
+ *                                    Valid values are member of ::tvDolbyMode_t tvHDR10Mode_Dark and ::tvDolbyMode_t tvHDR10Mode_Bright @n
  *                                    for ::pic_modes_t.value.
  * @param[out] count                - Count of supported HDR10 modes. Max and min is 2
  *
@@ -370,6 +428,7 @@ tvError_t GetTVSupportedHDR10ModesODM(pic_modes_t *dvModes[],unsigned short *cou
 
 /**
  * @brief Sets the HDR10 mode. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function sets the HDR10 mode in Dolby vision core.
  * The change takes effect for current primary video source selected, primary video format if handled via Dolby vision core 
@@ -391,8 +450,51 @@ tvError_t GetTVSupportedHDR10ModesODM(pic_modes_t *dvModes[],unsigned short *cou
  */
 tvError_t SetTVHDR10ModeODM(const char * hdr10Mode);
 
+/**
+ * @brief Gets current video Source
+ * @note SOC vendors can stub these ODM functions and mark it as weak
+ *
+ * This function gets the video Source
+ *
+ * @param[out] currentSource                 - Current video source. Valid value will be a member of ::tvVideoSrcType_t
+ *
+ * @return tvError_t
+ * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_STATE             - Interface is not initialized
+ * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
+ *
+ * @pre TvInit() should be called before calling this API
+ */
+tvError_t GetCurrentSource(tvVideoSrcType_t *currentSource);
+
+/**
+ * @brief Sets wake-up configuration
+ * @note SOC vendors can stub these ODM functions and mark it as weak
+ *
+ * This function enables/disables the specific deepsleep wake-up source
+ *
+ * @param[in] src_type                     - Wakeup source type. Valid value will be a member of ::tvWakeupSrcType_t
+ * @param[in] value                        - Enable/disable wakeup source to be set ( 0 for @a disable and 1 for @a enable )
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_STATE             - Interface is not initialized
+ * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, write failure, etc
+ *
+ * @pre TvInit() should be called before calling this API
+*/
+tvError_t SetWakeupConfig(const tvWakeupSrcType_t src_type, const bool value);
+
 #ifdef __cplusplus
 }
 #endif
 
 #endif // End of _TV_SETTINGS_ODM_H
+
+/** @} */ // End of TV_SETTINGS_ODM_H
+/** @} */ // End of TV_Settings_HAL
+/** @} */ // End of TV_Settings
+/** @} */ // End of HPK

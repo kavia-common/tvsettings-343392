@@ -1,5 +1,5 @@
 /*
-* If not stated otherwise in this file or this component's Licenses.txt file the
+* If not stated otherwise in this file or this component's LICENSE file the
 * following copyright and licenses apply:
 *
 * Copyright 2016 RDK Management
@@ -41,6 +41,9 @@
 
 #include <stdbool.h>
 #include <string>
+/*
+ *@todo: Instead of tv add prefix tvSettings ie: tvSettingsError.h and tvSettingsType.h
+*/
 #include "tvError.h"
 #include "tvTypes.h"
 #include "tvSettingsExtODM.h"
@@ -54,19 +57,19 @@ extern "C"
 /**
  * @brief  Initialises TV Settings HAL
  *
- * This function is to initialize the TV Setting HAL APIs.
+ * This function is used to initialize the TV Setting HAL APIs.
  * All dependent vendor specific driver modules for implementing TV Settings HAL
- * are expected to be initialised when this call returns. Calling TVInit API 
- * more than once without a TvTerm API call should return failure. Any TV Settings
- * HAL API called before TvInit API should return failure.
+ * are expected to be initialised when this call return successfully. Calling TvInit() API 
+ * more than once without a TvTerm() API call should return failure. Any TV Settings
+ * HAL API called before TvInit() API should return failure.
  *
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE              - Success
- * @retval tvERROR_INVALID_STATE     - Interface is not initialized
+ * @retval tvERROR_INVALID_STATE     - Interface is already initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
- * @see tvTerm()
+ * @see TvTerm()
  *
  */
 tvError_t TvInit();
@@ -76,14 +79,14 @@ tvError_t TvInit();
  *
  * This function should terminate the TV Settings HAL APIs.
  * All dependent vendor specific driver modules for implementing TV Settings HAL
- * are expected to be terminated when this call returns. Calling TvTerm API 
- * more than once without a TvInit API call should return failure. Any TV Settings
- * HAL API called after TvTerm and before TvInit API should return failure.
+ * are expected to be terminated when this call return successfully. Calling TvTerm() API 
+ * more than once without a TvInit() API call should return failure. Any TV Settings
+ * HAL API called after TvTerm() and before TvInit() API should return failure.
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE              - Success
- * @retval tvERROR_INVALID_STATE     - Interface is not terminated
+ * @retval tvERROR_INVALID_STATE     - Interface is already terminated
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  * 
  */
@@ -93,41 +96,27 @@ tvError_t TvInit();
  * @brief Registers the video format change callback
  *
  * This function registers a callback for video format change event.
- * Once registered the callback function will be called by the TV Settings HAL implementation
+ * Once registered, the callback function will be called by the TV Settings HAL implementation
  * whenever the system detects a change in video format of the primary video currently played.
  *
  * @param[in] cbData                - Callback data. Please refer ::tvVideoFormatCallbackData
  *
- * @return tvError_t
- *
- * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
- * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
- * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
- *
- * @pre tvInit() should be called before calling this APIs
+ * @pre TvInit() should be called before calling this API
  */
 void RegisterVideoFormatChangeCB(tvVideoFormatCallbackData& cbData);
     
 /**
  * @brief Registers the VideoContent FMM change callback
  *
- * This function registers a callback for playback FMM mode change event.
- * Once registered the callback function will be called by the TV Settings HAL implementation
- * whenever the system detects FMM enter and exit events of the primary video currently played.
+ * This function registers a callback for the playback Filmmaker mode change event.
+ * Once registered, the callback function will be called by the TV Settings HAL implementation
+ * When the system detects SEI content_type 0x01 and content_subtype 0x00, the FMM enter event is raised.
+ * When the system detects SEI content_type is other than 0x01 or content_subtype is other than 0x00, the FMM exit event is raised.
+ * This applies only to IP video sources and Tuner video sources.
  *
- * @param[in] cbData                - Callback data. Please refer ::tvVideoContentCallbackData
+ * @param[in] cbData                - Callback data. Please refer::tvVideoContentCallbackData
  *
- * @return tvError_t
- *
- * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
- * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
- * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
- *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 void RegisterVideoContentChangeCB(tvVideoContentCallbackData &cbData);
 
@@ -135,42 +124,25 @@ void RegisterVideoContentChangeCB(tvVideoContentCallbackData &cbData);
  * @brief Registers the Video resolution change callback.
  *
  * This function registers a callback for playback content video resolution change event.
- * Once registered the callback function will be called by the TV Settings HAL implementation
+ * Once registered, the callback function will be called by the TV Settings HAL implementation
  * whenever the system detects resolution change for the primary video currently played.
  *
  * @param[in] cbData                - Callback data. Please refer ::tvVideoResolutionCallbackData
-
  *
- * @return tvError_t
- *
- * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
- * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
- * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
- *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 void RegisterVideoResolutionChangeCB(tvVideoResolutionCallbackData& cbData);
 
 /**
- * @brief Registers the Video resolution change callback
+ * @brief Registers the Video framerate change callback
  *
  * This function registers a callback for playback content video frame rate change event.
- * Once registered the callback function will be called by the TV Settings HAL implementation
+ * Once registered, the callback function will be called by the TV Settings HAL implementation
  * whenever the system detects frame rate change for the primary video currently played.
  *
  * @param[in] cbData                - Callback function. Please refer ::tvVideoFrameRateCallbackData
  *
- * @return tvError_t
- *
- * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
- * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
- * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
- *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 void RegisterVideoFrameRateChangeCB(tvVideoFrameRateCallbackData& cbData);
 
@@ -186,29 +158,30 @@ void RegisterVideoFrameRateChangeCB(tvVideoFrameRateCallbackData& cbData);
  * @return tvError_t
  *
  * @retval tvERROR_NONE            - Success
- * @retval tvERROR_INVALID_PARAM   - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM   - Parameter is invalid
  * @retval tvERROR_INVALID_STATE   - Interface is not initialized
  * @retval tvERROR_GENERAL         - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t GetTVSupportedVideoFormats(tvVideoFormatType_t *videoFormats[],unsigned short *numberOfFormats);
 
 /**
  * @brief Gets current video format
  *
- * This function gets the video format value of the current primary video played on TV
+ * This function gets the video format value of the current primary video played on TV.@n
+ * If no video is played the VIDEO_FORMAT_SDR is returned as default format.
  *
- * @param[out] format                    - Current video format. Valid value will be a member of ::tvVideoFormatType_t
+ * @param[out] videoFormat                    - Current video format. Valid value will be a member of ::tvVideoFormatType_t
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentVideoFormat(tvVideoFormatType_t *videoFormat);
 
@@ -226,7 +199,7 @@ tvError_t GetCurrentVideoFormat(tvVideoFormatType_t *videoFormat);
  * @retval tvERROR_INVALID_STATE            - Interface is not initialized
  * @retval tvERROR_GENERAL                  - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentVideoResolution(tvResolutionParam_t *res);
 
@@ -240,11 +213,11 @@ tvError_t GetCurrentVideoResolution(tvResolutionParam_t *res);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                     - Success
- * @retval tvERROR_INVALID_PARAM            - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM            - Parameter is invalid
  * @retval tvERROR_INVALID_STATE            - Interface is not initialized
  * @retval tvERROR_GENERAL                  - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentVideoFrameRate(tvVideoFrameRate_t *format);
 
@@ -252,17 +225,18 @@ tvError_t GetCurrentVideoFrameRate(tvVideoFrameRate_t *format);
  * @brief Gets current video source selected
  *
  * This function gets the video source selected for the primary video.
+ * If no source is connected the VIDEO_SOURCE_IP is returned as default video source.
  *
  * @param[out] currentSource            - Video source value. Valid value will be a member of ::tvVideoSrcType_t
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                     - Success
- * @retval tvERROR_INVALID_PARAM            - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM            - Parameter is invalid
  * @retval tvERROR_INVALID_STATE            - Interface is not initialized
  * @retval tvERROR_GENERAL                  - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentVideoSource(int *currentSource);
 
@@ -277,11 +251,11 @@ tvError_t GetCurrentVideoSource(int *currentSource);
  * @return tvError_t
  *
  * @retval tvERROR_NONE            - Success
- * @retval tvERROR_INVALID_PARAM   - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM   - Parameter is invalid
  * @retval tvERROR_INVALID_STATE   - Interface is not initialized
  * @retval tvERROR_GENERAL         - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t GetTVSupportedVideoSources(tvVideoSrcType_t *videoSources[],unsigned short *numberOfSources);
 
@@ -297,11 +271,11 @@ tvError_t GetCurrentVideoSource(int *currentSource);
  * @return tvError_t
  *
  * @retval tvERROR_NONE            - Success
- * @retval tvERROR_INVALID_PARAM   - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM   - Parameter is invalid
  * @retval tvERROR_INVALID_STATE   - Interface is not initialized
  * @retval tvERROR_GENERAL         - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetBacklight()
  */
@@ -310,9 +284,10 @@ tvError_t GetBacklight(int *backlight);
 /**
  * @brief Sets the backlight value in the backlight hardware
  *
- * This function updates the new backlight value to backlight hardware. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new backlight value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved backlight value should be applied automatically whenever the  current picture mode, current primary video format
+ * and current primary video source are again selected in future.
  *
  * @param[in] backlight            - Backlight value to be set. Valid range is (0 - 100)
  *
@@ -323,7 +298,7 @@ tvError_t GetBacklight(int *backlight);
  * @retval tvERROR_INVALID_STATE   - Interface is not initialized
  * @retval tvERROR_GENERAL         - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetBacklight()
  */
@@ -332,12 +307,12 @@ tvError_t SetBacklight(int backlight);
 /**
  * @brief Saves the backlight value.
  *
- * This function saves the backlight value for the specific picture mode, primary video format type 
- * and primary video source. The saved backlight value should be applied automatically by whenever the 
+ * This function saves the backlight value in picture profile database for the specific picture mode, primary video format type 
+ * and primary video source. The saved backlight value should be applied automatically whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current backlight value in backlight HW.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the backlight to be set. Valid range is (0 - 100)
@@ -349,7 +324,7 @@ tvError_t SetBacklight(int backlight);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveBacklight(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value);
 
@@ -357,8 +332,9 @@ tvError_t SaveBacklight(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormat
  * @brief Sets the backlight fade settings
  * 
  * This function will fade the backlight between 2 different backlight values specified in a given duration.
+ * It will only set and does'nt save the value.
  * The function call is asynchronous and expected to return immediately after initiating the fading process.
- * If there is change in backlight value needed due to SetBacklight API call or a change initiated due to 
+ * If there is change in backlight value due to SetBacklight API call or a change initiated due to 
  * picture mode change or primary video source change or primary video format change, the fading stops instantly
  * and system jumps to the new backlight value.
  *
@@ -375,10 +351,29 @@ tvError_t SaveBacklight(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormat
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetBacklightFade(int from,int to,int duration);
 
+/**
+ * @brief Gets the backlight fade settings
+ * 
+ * This function returns current backlight fade settings and the progress level of the fade. 
+ *
+ * @param[out] from                  - Percentage of current backlight value from where fade starts. Valid range is (0 - 100)
+ * @param[out] to                    - Percentage of current backlight value where fade ends. Valid range is (0 - 100)
+ * @param[out] current               - Current faded percentage of current backlight value indicating the progress of the fade. Valid range is (0 - 100)
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE             - Success
+ * @retval tvERROR_INVALID_PARAM    - Parameter is invalid
+ * @retval tvERROR_INVALID_STATE    - Interface is not initialized
+ * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
+ *
+ * @pre TvInit() should be called before calling this API
+ */
+tvError_t GetCurrentBacklightFade(int *from,int *to,int *current);
 
 /**
  * @brief Gets the supported backlight modes
@@ -391,11 +386,11 @@ tvError_t SetBacklightFade(int from,int to,int duration);
  * @return tvError_t
  *
  * @retval tvERROR_NONE               - Success
- * @retval tvERROR_INVALID_PARAM      - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM      - Parameter is invalid
  * @retval tvERROR_INVALID_STATE      - Interface is not initialized
  * @retval tvERROR_GENERAL            - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetCurrentBacklightMode(),SetCurrentBacklightMode()
  */
@@ -404,18 +399,19 @@ tvError_t GetSupportedBacklightModes(int *blModes);
 /**
  * @brief Gets current blacklight mode
  *
- * This function gets the current backlight mode
+ * This function gets the current backlight mode.
  *
  * @param[out] blMode            - Current backlight mode. Valid value will be a member of ::tvBacklightMode_t
+ *                                 If more than one value is received then INVALID_PARAM is returned.
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE              - Success
- * @retval tvERROR_INVALID_PARAM     - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM     - Parameter is invalid
  * @retval tvERROR_INVALID_STATE     - Interface is not initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetSupportedBacklightModes(),SetCurrentBacklightMode()
  */
@@ -424,9 +420,10 @@ tvError_t GetCurrentBacklightMode(tvBacklightMode_t *blMode);
 /**
  * @brief Sets the backlight mode
  *
- * This function sets the backlight mode
+ * This function sets the backlight mode.
  *
- * @param[in] blMode                         - Backlight mode to be set. Valid value will be a member of ::tvBacklightMode_t
+ * @param[in] blMode                         - Backlight mode to be set. Valid value can be one of the member of ::tvBacklightMode_t".
+ *                                             If more than one value is bitwise OR-ed and passed then the function should return invalid param.
  *
  * @return tvError_t
  *
@@ -435,7 +432,7 @@ tvError_t GetCurrentBacklightMode(tvBacklightMode_t *blMode);
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized 
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetSupportedBacklightModes(),GetCurrentBacklightMode()
  */
@@ -453,20 +450,20 @@ tvError_t SetCurrentBacklightMode(tvBacklightMode_t blMode);
  * @return tvError_t
  *
  * @retval tvERROR_NONE            - Success
- * @retval tvERROR_INVALID_PARAM   - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM   - Parameter is invalid
  * @retval tvERROR_INVALID_STATE   - Interface is not initialized
  * @retval tvERROR_GENERAL         - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t GetTVSupportedDimmingModes(tvDimmingMode_t *dimmingModes[],unsigned short *numDimmingModes);
 
 /**
  * @brief Sets the backlight dimming mode.
  *
- * This function updates the new dimming mode. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new dimming mode to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved dimming mode value should be applied automatically whenever the  current picture mode, current primary video format 
  * If peak brightness capablity of the panel changes as a result of dimming mode change reload the edid accordingly 
  * to update VSVDB string if video format currently playing is handled via Dolby Vision core.
  *
@@ -480,7 +477,8 @@ tvError_t SetCurrentBacklightMode(tvBacklightMode_t blMode);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
+ * @todo: instead of char* use tvDimmingMode_t enum
  */
 tvError_t SetTVDimmingMode(const char *dimmingMode);
 
@@ -490,24 +488,24 @@ tvError_t SetTVDimmingMode(const char *dimmingMode);
  * This function gets the current dimmimng mode value for the primary video source selected, 
  * primary video format played and picture mode selected.
  *
- * @param[in] dimmingMode           - Current dimming mode. Valid values are ( "local", "fixed", "global" )
+ * @param[out] dimmingMode           - Current dimming mode. Valid values are ( "local", "fixed", "global" )
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetTVDimmingMode(const char *dimmingMode);
 
 /**
  * @brief Saves the backlight dimming mode
  *
- * This function saves the backlight dimming mode for the specific picture mode, primary video format type 
+ * This function saves the backlight dimming mode in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved backlight dimming mode should be applied automatically whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current backlight dimming mode.
@@ -526,20 +524,20 @@ tvError_t GetTVDimmingMode(const char *dimmingMode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t SaveTVDimmingMode(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,tvDimmingMode_t dimmingMode);
 
 /**
  * @brief Sets the local dimming level
  *
- * This function updates the new local dimming level to backlight hardware. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new local dimming level to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved local dimming level value should be applied automatically whenever the  current picture mode, current primary video format
  * If peak brightness capablity of the panel changes as a result of local dimming level change reload the edid accordingly 
  * to update VSVDB string if current video format is handled via Dolby Vision core.
  *
- * @param[in] localDimmingLevel                -  Dimming level to set. Valid value will be a member of ::ldimStateLevel_t
+ * @param[in] ldimStateLevel                -  Dimming level to set. Valid value will be a member of ::ldimStateLevel_t
  *
  * @return tvError_t
  *
@@ -549,7 +547,7 @@ tvError_t GetTVDimmingMode(const char *dimmingMode);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetLocalDimmingLevel(ldimStateLevel_t ldimStateLevel);
 
@@ -559,24 +557,24 @@ tvError_t SetLocalDimmingLevel(ldimStateLevel_t ldimStateLevel);
  * This function gets the current local dimming level for the primary video source selected, 
  * primary video format played and picture mode selected.
  *
- * @param[out] localDimmingLevel               - Current Dimming level returned. Valid value will be a member of ::ldimStateLevel_t
+ * @param[out] ldimStateLevel               - Current Dimming level returned. Valid value will be a member of ::ldimStateLevel_t
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetLocalDimmingLevel(ldimStateLevel_t *ldimStateLevel);
 
 /**
  * @brief Saves local dimming level.
  *
- * This function saves the local dimming level for the specific picture mode, primary video format type 
+ * This function saves the local dimming level in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved local dimming level should be applied automatically whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current local dimming level applied in local dimming module.
@@ -596,16 +594,16 @@ tvError_t GetLocalDimmingLevel(ldimStateLevel_t *ldimStateLevel);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveLocalDimmingLevel(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,ldimStateLevel_t ldimStateLevel);
 
 /**
  * @brief Sets the brightness value to driver register(s)
  *
- * This function updates the new brightness value to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new brightness value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved brightness value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] brightness             - Brightness value to be set. Valid range is (0 - 100)
  *
@@ -616,7 +614,7 @@ tvError_t SaveLocalDimmingLevel(tvVideoSrcType_t videoSrcType, int pq_mode,tvVid
  * @retval tvERROR_INVALID_STATE     - Interface is not initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetBrightness()
  */
@@ -633,11 +631,11 @@ tvError_t SetBrightness(int brightness);
  * @return tvError_t
  *
  * @retval tvERROR_NONE              - Success
- * @retval tvERROR_INVALID_PARAM     - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM     - Parameter is invalid
  * @retval tvERROR_INVALID_STATE     - Interface is not initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetBrightness()
  */
@@ -646,12 +644,12 @@ tvError_t GetBrightness(int *brightness);
 /**
  * @brief Saves the brightness value
  *
- * This function saves the brightness value for the specific picture mode, primary video format type 
+ * This function saves the brightness value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved brightness value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current brightness value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the brightness to be set. Valid range is (0 - 100)
@@ -663,16 +661,17 @@ tvError_t GetBrightness(int *brightness);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
+ * @todo: instead of int for pq_mode use tvPQModeIndex_t enum for all save API's
  */
 tvError_t SaveBrightness(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value);
 
 /**
  * @brief Sets the contrast value to driver register(s)
  *
- * This function updates the new contrast value to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new contrast value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved contrast value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] contrast               - Contrast value to be set.Valid range is (0 - 100)
  *
@@ -683,7 +682,7 @@ tvError_t SaveBrightness(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoForma
  * @retval tvERROR_INVALID_STATE     - Interface is not initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetContrast()
  */
@@ -700,11 +699,11 @@ tvError_t SetContrast(int contrast);
  * @return tvError_t
  *
  * @retval tvERROR_NONE               - Success
- * @retval tvERROR_INVALID_PARAM      - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM      - Parameter is invalid
  * @retval tvERROR_INVALID_STATE      - Interface is not initialized
- * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
+ * @retval tvERROR_GENERAL            - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetContrast()
  */
@@ -714,12 +713,12 @@ tvError_t GetContrast(int *contrast);
  * @brief Saves the contrast value
  *
  *
- * This function saves the contrast value for the specific picture mode, primary video format type 
+ * This function saves the contrast value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved contrast value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current contrast value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the contrast to be set. Valid range is (0 - 100)
@@ -731,16 +730,16 @@ tvError_t GetContrast(int *contrast);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveContrast(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value);
 
 /**
  * @brief Sets the sharpness value to driver register(s)
  *
- * This function updates the new sharpness value to the PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new sharpness value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved sharpness value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] sharpness                - Sharpness value to be set. Valid range is (0 - 100)
  *
@@ -751,7 +750,7 @@ tvError_t SaveContrast(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatT
  * @retval tvERROR_INVALID_STATE       - Interface is not initialized
  * @retval tvERROR_GENERAL             - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetSharpness()
  */
@@ -768,11 +767,11 @@ tvError_t SetSharpness(int sharpness);
  * @return tvError_t
  *
  * @retval tvERROR_NONE               - Success 
- * @retval tvERROR_INVALID_PARAM      - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM      - Parameter is invalid
  * @retval tvERROR_INVALID_STATE      - Interface is not initialized
  * @retval tvERROR_GENERAL            - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetSharpness()
  */
@@ -781,12 +780,12 @@ tvError_t GetSharpness(int *sharpness);
 /**
  * @brief Saves the sharpness value
  *
- * This function saves the sharpness value for the specific picture mode, primary video format type 
+ * This function saves the sharpness value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved sharpness value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current sharpness value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the sharpness to be set. Valid range is (0 - 100)
@@ -798,27 +797,27 @@ tvError_t GetSharpness(int *sharpness);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t SaveSharpness(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value);
 
 /**
  * @brief Sets the saturation value to driver register(s)
  *
- * This function updates the new saturation value to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new saturation value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved saturation value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] saturation              - Saturation value to be set. Valid range is (0 - 100)
  *                       
  * @return tvError_t    
  *  
  * @retval tvERROR_NONE               - Success
- * @retval tvERROR_INVALID_PARAM      - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM      - Parameter is invalid
  * @retval tvERROR_INVALID_STATE      - Interface is not initialized
- * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
+ * @retval tvERROR_GENERAL            - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetSaturation()
  */
@@ -835,11 +834,11 @@ tvError_t SetSaturation(int saturation);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                - Success
- * @retval tvERROR_INVALID_PARAM       - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM       - Parameter is invalid
  * @retval tvERROR_INVALID_STATE       - Interface is not initialized
- * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
+ * @retval tvERROR_GENERAL             - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetSaturation()
  */
@@ -848,12 +847,12 @@ tvError_t GetSaturation(int *saturation);
 /**
  * @brief Saves the saturation value
  *
- * This function saves the sharpness value for the specific picture mode, primary video format type 
+ * This function saves the sharpness value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved saturation value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current saturation value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the saturation to be set. Valid range is (0 - 100)
@@ -865,16 +864,16 @@ tvError_t GetSaturation(int *saturation);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveSaturation(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value);
 
 /**
  * @brief Sets the hue value to driver register(s)
  *
- * This function updates the new hue value to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new hue value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved hue value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] hue                     - Hue value to be set. Valid range is (0 - 100)
  *
@@ -885,7 +884,7 @@ tvError_t SaveSaturation(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoForma
  * @retval tvERROR_INVALID_STATE      - Interface is not initialized
  * @retval tvERROR_GENERAL            - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetHue()
  */
@@ -902,11 +901,11 @@ tvError_t SetHue(int hue);
  * @return tvError_t
  *
  * @retval tvERROR_NONE               - Success
- * @retval tvERROR_INVALID_PARAM      - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM      - Parameter is invalid
  * @retval tvERROR_INVALID_STATE      - Interface is not initialized
- * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
+ * @retval tvERROR_GENERAL            - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetHue()
  */
@@ -915,12 +914,12 @@ tvError_t GetHue(int *hue);
 /**
  * @brief Saves the hue value
  *
- * This function saves the hue  value for the specific picture mode, primary video format type 
+ * This function saves the hue  value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved hue value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current hue value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the hue to be set. Valid range is (0 - 100)
@@ -932,17 +931,17 @@ tvError_t GetHue(int *hue);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveHue(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value);
 
 /**
  * @brief Sets the color temperature to driver register(s)
  *
- * This function updates the new colour temperature value to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
- * Loads the corresponding gamma and white balance values assoicated to the colour temperature.
+ * This function updates the new color temperature value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved color temperature value should be applied automatically whenever the  current picture mode, current primary video format
+ * Loads the corresponding gamma and white balance values assoicated to the colour temperature from the picure quality database.
  *
  * @param[in] colorTemp              - Color temperature value to be set. Valid value will be a member of ::tvColorTemp_t
  *
@@ -953,7 +952,7 @@ tvError_t SaveHue(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t
  * @retval tvERROR_INVALID_STATE     - Interface is not initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetColorTemperature()
  */
@@ -970,11 +969,11 @@ tvError_t SetColorTemperature(tvColorTemp_t colorTemp);
  * @return tvError_t
  *
  * @retval tvERROR_NONE              - Success
- * @retval tvERROR_INVALID_PARAM     - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM     - Parameter is invalid
  * @retval tvERROR_INVALID_STATE     - Interface is not initialized
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetColorTemperature()
  */
@@ -983,12 +982,12 @@ tvError_t GetColorTemperature(tvColorTemp_t *colorTemp);
 /**
  * @brief Saves the color temperature value
  *
- * This function saves the color temperature value for the specific picture mode, primary video format type 
+ * This function saves the color temperature value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved color temperature value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current color temperature value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the color temperature to be set. Valid value will be member of ::tvColorTemp_t
@@ -1000,16 +999,16 @@ tvError_t GetColorTemperature(tvColorTemp_t *colorTemp);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveColorTemperature(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,tvColorTemp_t value);
 
 /**
  * @brief Sets the aspect ratio
  *
- * This function sets the new aspect ratio. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new aspect ratio value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved aspect ratio value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] dispMode                - Aspect ratio value to be set. Valid value will be a member of ::tvDisplayMode_t
  *
@@ -1020,7 +1019,7 @@ tvError_t SaveColorTemperature(tvVideoSrcType_t videoSrcType, int pq_mode,tvVide
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetAspectRatio()
  */
@@ -1037,11 +1036,11 @@ tvError_t SetAspectRatio(tvDisplayMode_t dispMode);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetAspectRatio()
  */
@@ -1050,12 +1049,12 @@ tvError_t GetAspectRatio(tvDisplayMode_t *dispMode);
 /**
  * @brief Saves the aspect ratio value
  *
- * This function saves the aspect ratio value for the specific picture mode, primary video format type 
+ * This function saves the aspect ratio value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved aspect ratio value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in current aspect ratio value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the aspect ratio to be set. Valid value will be a member of ::tvDisplayMode_t
@@ -1067,16 +1066,16 @@ tvError_t GetAspectRatio(tvDisplayMode_t *dispMode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveAspectRatio(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,tvDisplayMode_t value);
 
 /**
  * @brief Sets the low latency state to driver register(s)
  *
- * This function updates the new low latency value to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the new low latency state value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved low latency state value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] lowLatencyIndex       - Value of the low latency index to be set. Valid values are ( 0 for disable, 1 for enable)
  *
@@ -1087,7 +1086,7 @@ tvError_t SaveAspectRatio(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoForm
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetLowLatencyState( int lowLatencyIndex );
 
@@ -1097,28 +1096,28 @@ tvError_t SetLowLatencyState( int lowLatencyIndex );
  * This function gets the current low latency value for the primary video source selected, 
  * primary video format played and picture mode selected.
  *
- * @param[out] lowlatencystate       - Value of the low latency index to be set. Valid values are ( 0, 1 )
+ * @param[out] lowlatencystate       - Current low latency index value. Valid values are ( 0, 1 )
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM    - Parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetLowLatencyState(int *lowlatencystate);
 
 /**
  * @brief Saves the low latency index
  *
- * This function saves the low latency index for the specific picture mode, primary video format type 
+ * This function saves the low latency index in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved low latency index should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played and specified primary video source is selected.
  * There will be no change in low latency index value applied in PQ module.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the low latency index to be set. Valid values are ( 0, 1 )
@@ -1130,7 +1129,7 @@ tvError_t GetLowLatencyState(int *lowlatencystate);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t SaveLowLatencyState( tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,int value );
 
@@ -1138,19 +1137,21 @@ tvError_t GetLowLatencyState(int *lowlatencystate);
  * @brief Sets the dynamic contrast
  *
  * This function updates the dynamic contrast state to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * primary video source selected, video format played and picture mode selected, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  *
- * @param[in] mode  - Dynamic contrast enable flag value (valid values are "enabled" for enable and "disabled" for disable)
+ * @param[in] dynamicContrastEnable  - Dynamic contrast enable flag value (valid values are "enabled" for enable and "disabled" for disable)
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetDynamicContrast()
  */
@@ -1162,24 +1163,24 @@ tvError_t SetDynamicContrast(const char *dynamicContrastEnable);
  * This function gets the current dynamic contrast value for the primary video source selected, 
  * primary video format played and picture mode selected.
  *
- * @param[out] mode        - Current dynamic contrast mode flag value. (valid values are "enabled" for enable and "disabled" for disable)
+ * @param[out] isDynamicContrastEnabled        - Current dynamic contrast mode flag value. (valid values are "enabled" for enable and "disabled" for disable)
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetDynamicContrast()
  */
 tvError_t GetDynamicContrast(char *isDynamicContrastEnabled);
 
 /**
- * @brief Sets the dynamic gamma
+ * @brief Sets and saves the dynamic gamma
  *
  * This function sets the global dynamic gamma value. Currently loaded 2.2 gamma is shifted as per the 
  * new dynamic gamma value passed. The dynamic gamma value is saved for future use. Any reload of new gamma curve (as a result of
@@ -1190,11 +1191,12 @@ tvError_t GetDynamicContrast(char *isDynamicContrastEnabled);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetDynamicGamma()
  */
@@ -1210,11 +1212,12 @@ tvError_t SetDynamicGamma(double tvGammaValue);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetDynamicGamma()
  */tvError_t GetDynamicGamma(double *tvGammaValue);
@@ -1231,22 +1234,21 @@ tvError_t SetDynamicGamma(double tvGammaValue);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetTVSupportedDolbyVisionModes(tvDolbyMode_t *dvModes[],unsigned short *count);
 
 /**
  * @brief Sets dolby vision mode
  *
- * This function sets the Dolby vision mode in Dolby vision core.
- * The change takes effect for current primary video source selected, primary video format if handled via Dolby vision core 
- * and picture mode selected, but not saved for future use. The value is discarded if primary video format or 
- * primary video source or picture mode changes.
+ * This function updates the new dolby vision mode value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved dolby vision mode value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] dolbyMode              - Dolby vision mode to be set.  Valid values are member of ::tvDolbyMode_t
  *
@@ -1259,7 +1261,7 @@ tvError_t GetTVSupportedDolbyVisionModes(tvDolbyMode_t *dvModes[],unsigned short
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetTVDolbyVisionMode()
  */
@@ -1277,11 +1279,11 @@ tvError_t SetTVDolbyVisionMode(tvDolbyMode_t dolbyMode);
  *
  * @retval tvERROR_NONE                      - Success
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetTVDolbyVisionMode()
  */
@@ -1291,12 +1293,12 @@ tvError_t GetTVDolbyVisionMode(tvDolbyMode_t *dolbyMode);
 /**
  * @brief Saves the dolby mode value
  *
- * This function saves the dolby mode value for the specific picture mode, primary video format type 
+ * This function saves the dolby mode value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved dolby mode value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format(if handled via Dolby core) is played 
  * and specified primary video source is selected. There will be no change in current dolby mode value in Dolby Vision core.
  *
- * @param[in] sourceInput           - Source input value. Valid value will be a member of ::tv_source_input_t
+ * @param[in] videoSrcType           - Source input value. Valid value will be a member of ::tvVideoSrcType_t
  * @param[in] pq_mode               - Picture mode index. Valid value will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] value                 - Value of the dolby mode to be set. Valid value will be a member of ::tvDolbyMode_t
@@ -1309,7 +1311,7 @@ tvError_t GetTVDolbyVisionMode(tvDolbyMode_t *dolbyMode);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveTVDolbyVisionMode(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,tvDolbyMode_t value);
 
@@ -1318,30 +1320,17 @@ tvError_t SaveTVDolbyVisionMode(tvVideoSrcType_t videoSrcType, int pq_mode,tvVid
  *
  * This function get the array of picture modes supported and their count
  *
- * @param[out] pictureModes               - List of available picture modes. Valid values are as per below table.
- *                                          -------------------------------------------------------------------------
- *                                          |::pic_modes_t.name           |::pic_modes_t.value                      |
- *                                          -------------------------------------------------------------------------
- *                                          |"Standard" OR "Entertainment"|::tvPQModeIndex_t.PQ_MODE_STANDARD       |
- *                                          |"Vivid" OR "Dynamic"         |::tvPQModeIndex_t.PQ_MODE_VIVID          |
- *                                          |"Energysaving"               |::tvPQModeIndex_t.PQ_MODE_ENERGY_SAVING  |
- *                                          |"Custom" OR "Expert"         |::tvPQModeIndex_t.PQ_MODE_CUSTOM         |
- *                                          |"Theater" OR "Movie"         |::tvPQModeIndex_t.PQ_MODE_THEATER        |
- *                                          |"Game"                       |::tvPQModeIndex_t.PQ_MODE_GAME           |
- *                                          |"Sports"                     |::tvPQModeIndex_t.PQ_MODE_SPORTS         |
- *                                          |"Graphics"                   |::tvPQModeIndex_t.PQ_MODE_GRAPHICS       |
- *                                          |"Filmmaker"                  |::tvPQModeIndex_t.PQ_MODE_FMM            |
- *                                          -------------------------------------------------------------------------
- * @param[out] count                      - Count of supported picture modes. Maximum possile value is PIC_MODES_SUPPORTED_MAX. Min is 1.
+ * @param[out] pictureModes              - List of available picture modes. Valid values are as per values returned by pic_modes_t.name and pic_modes_t.values parameter(refer tvPQModeIndex_t).
+ * @param[out] count                     - Count of supported picture modes. Maximum possile value is PIC_MODES_SUPPORTED_MAX. Min is 1.
  *
  * @return tvError_t
  *
  * @retval tvERROR_NONE                   - Success
- * @retval tvERROR_INVALID_PARAM          - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM          - Parameter is invalid
  * @retval tvERROR_INVALID_STATE          - Interface is not initialized
  * @retval tvERROR_GENERAL                - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetTVSupportedPictureModes(pic_modes_t *pictureModes[],unsigned short *count);
 
@@ -1357,11 +1346,11 @@ tvError_t GetTVSupportedPictureModes(pic_modes_t *pictureModes[],unsigned short 
  * @return tvError_t
  *
  * @retval tvERROR_NONE            - Success
- * @retval tvERROR_INVALID_PARAM   - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM   - Parameter is invalid
  * @retval tvERROR_INVALID_STATE   - Interface is not initialized
  * @retval tvERROR_GENERAL         - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetTVPictureMode()
  */
@@ -1370,9 +1359,11 @@ tvError_t GetTVPictureMode(char *pictureMode);
 /**
  * @brief Sets the Picture Mode
  *
- * This function updates the picture mode and reloads all the associated picture properites for the picture mode. This applies
- * to current selected primary video source and primary video format, but the selection is not saved for future use. The set picture
- * mode will be discarded if primary video source selected or primary video format played changes.
+ * This function updates the picture mode and reloads all the associated picture properties for the picture mode. This applies
+ * to current selected primary video source and primary video format, if successful the association of picture mode to the
+ * current video source and current primary video format is saved in override picture profile database. The associated
+ * picture mode and all the associated picture properties will be reloaded again when the current video source and current
+ * primary video format are selected in future.
  *
  * @param[in] pictureMode           - Picture mode to be set.Valid values are as per values
  *                                    returned by ::pic_modes_t.name  parmaeter from GetTVSupportedPictureModes API. 
@@ -1385,7 +1376,7 @@ tvError_t GetTVPictureMode(char *pictureMode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see GetTVPictureMode()
  */
@@ -1395,12 +1386,12 @@ tvError_t SetTVPictureMode(const char * pictureMode);
 /**
  * @brief Saves picture mode.
  *
- * This function saves the picturemode for the specific primary video format type 
+ * This function saves the picturemode in picture profile database for the specific primary video format type 
  * and primary video source. The saved picture mode should be applied automatically whenever the 
  * specified specified primary video format is played and specified primary video source is selected.
  *
  * @param[in] videoSrcType          - Source input value. Valid value will be a member of ::tvVideoSrcType_t
- * @param[in] pq_mode               - Picture mode value to be saved. Valid values are as per values returned by 
+ * @param[in] pictureMode          - Picture mode value to be saved. Valid values are as per values returned by 
  *                                    ::pic_modes_t.value  parmaeter from GetTVSupportedPictureModes API.
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  *
@@ -1412,17 +1403,18 @@ tvError_t SetTVPictureMode(const char * pictureMode);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
-tvError_t SaveSourcePictureMode(tvVideoSrcType_t videoSrcType, tvVideoFormatType_t videoFormatType, int pq_mode);
+tvError_t SaveSourcePictureMode(tvVideoSrcType_t videoSrcType, tvVideoFormatType_t videoFormatType, int pictureMode);
 
 /**
  * @brief Sets or saves the rgain value
  *
  * This function sets or saves the rgain value for a specfic color temperature and video source. If it is set operation (saveOnly=0) @n
  * the rgb gain and offset for the specified colour temperature will be loaded in white balance module and @n
- * the new red gain value from this API will be updated, but not saved for future use. The rgain value will be discarded whenever
- * picture mode or primary video source or primary video format changes.
+ * the new red gain value from this API will be updated, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  * If it is save operation (saveOnly =1) then the rgain will be saved for the specific video source and colour temperature. The saved 
  * rgain value will be automatically applied in white balance module when the colour temperaure choice is made as result of 
  * picture mode change or primary video format change or primary video source change.
@@ -1431,7 +1423,7 @@ tvError_t SaveSourcePictureMode(tvVideoSrcType_t videoSrcType, tvVideoFormatType
  * @param[in] rgain                - Rgain Value to be set. Valid range is (0 - 2047)
  * @param[in] sourceId             - SourceId value. Valid value will be a member of ::tvColorTempSourceOffset_t
  * @param[in] saveOnly             - Save=1 / Set=0 ( @a 0 for rgain value will be applied to PQ HW. i.e changes can be visible immediately on screen
- *                                                    @a 1 for rgain value will be saved and applied later)
+ *                                                    @a 1 for rgain value will be saved and applied later i.e changes not visible immediately for current video)
  *
  * @return tvError_t
  *
@@ -1440,7 +1432,7 @@ tvError_t SaveSourcePictureMode(tvVideoSrcType_t videoSrcType, tvVideoFormatType
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetColorTemp_Rgain_onSource(tvColorTemp_t colorTemp, int rgain,tvColorTempSourceOffset_t sourceId, int saveOnly);
 
@@ -1460,7 +1452,7 @@ tvError_t SetColorTemp_Rgain_onSource(tvColorTemp_t colorTemp, int rgain,tvColor
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetColorTemp_Rgain_onSource(tvColorTemp_t colorTemp, int* rgain,tvColorTempSourceOffset_t sourceId);
 
@@ -1469,17 +1461,18 @@ tvError_t GetColorTemp_Rgain_onSource(tvColorTemp_t colorTemp, int* rgain,tvColo
  *
  * This function sets or saves the ggain value for a specfic color temperature and video source. If it is set operation (saveOnly=0) @n
  * the rgb gain and offset for the specified colour temperature will be loaded in white balance module and @n
- * the new green gain value from this API will be updated, but not saved for future use. The ggain value will be discarded whenever
- * picture mode or primary video source or primary video format changes.
+ * the new green gain value from this API will be updated, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  * If it is save operation (saveOnly =1) then the ggain will be saved for the specific video source and colour temperature. The saved 
  * ggain value should be automatically applied in white balance module when the colour temperaure choice is made as result of 
  * picture mode change or primary video format change or primary video source change.
  *
  * @param[in] colorTemp            - Color temperature value to be save/set. Valid value will be a member of ::tvColorTemp_t
- * @param[in] rgain                - Ggain Value to be set. Valid range is (0 - 2047)
+ * @param[in] ggain                - Ggain Value to be set. Valid range is (0 - 2047)
  * @param[in] sourceId             - SourceId value. Valid value will be a member of ::tvColorTempSourceOffset_t
  * @param[in] saveOnly             - Save=1 / Set=0 ( @a 0 for ggain value will be applied to PQ HW. i.e changes can be visible immediately on screen
- *                                                    @a 1 for ggain value will be saved and applied later)
+ *                                                    @a 1 for ggain value will be saved and applied later i.e changes not visible immediately for current video)
  *
  * @return tvError_t
  *
@@ -1488,7 +1481,7 @@ tvError_t GetColorTemp_Rgain_onSource(tvColorTemp_t colorTemp, int* rgain,tvColo
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetColorTemp_Ggain_onSource(tvColorTemp_t colorTemp, int ggain,tvColorTempSourceOffset_t sourceId, int saveOnly);
 
@@ -1508,7 +1501,7 @@ tvError_t SetColorTemp_Ggain_onSource(tvColorTemp_t colorTemp, int ggain,tvColor
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetColorTemp_Ggain_onSource(tvColorTemp_t colorTemp, int* ggain,tvColorTempSourceOffset_t sourceId);
 
@@ -1517,17 +1510,18 @@ tvError_t GetColorTemp_Ggain_onSource(tvColorTemp_t colorTemp, int* ggain,tvColo
  *
  * This function sets or saves the bgain value for a specfic color temperature and video source. If it is set operation (saveOnly=0) @n
  * the rgb gain and offset for the specified colour temperature will be loaded in white balance module and @n
- * the new bgain gain value from this API will be updated, but not saved for future use. The bgain value will be discarded whenever
- * picture mode or primary video source or primary video format changes.
+ * the new bgain gain value from this API will be updated, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  * If it is save operation (saveOnly =1) then the bgain will be saved for the specific video source and colour temperature. The saved 
  * bgain value will be automatically applied in white balance module when the colour temperaure choice is made as result of 
  * picture mode change or primary video format change or primary video source change.
  *
  * @param[in] colorTemp            - Color temperature value to be save/set. Valid value will be a member of ::tvColorTemp_t
- * @param[in] rgain                - Bgain Value to be set. Valid range is (0 - 2047)
+ * @param[in] bgain                - Bgain Value to be set. Valid range is (0 - 2047)
  * @param[in] sourceId             - SourceId value. Valid value will be a member of ::tvColorTempSourceOffset_t
  * @param[in] saveOnly             - Save=1 / Set=0 ( @a 0 for bgain value will be applied to PQ HW. i.e changes can be visible immediately on screen
- *                                                    @a 1 for bgain value will be saved and applied later)
+ *                                                    @a 1 for bgain value will be saved and applied later i.e changes not visible immediately for current video)
  *
  * @return tvError_t
  *
@@ -1536,7 +1530,7 @@ tvError_t GetColorTemp_Ggain_onSource(tvColorTemp_t colorTemp, int* ggain,tvColo
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetColorTemp_Bgain_onSource(tvColorTemp_t colorTemp, int bgain,tvColorTempSourceOffset_t sourceId, int saveOnly);
 
@@ -1556,7 +1550,7 @@ tvError_t SetColorTemp_Bgain_onSource(tvColorTemp_t colorTemp, int bgain,tvColor
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetColorTemp_Bgain_onSource(tvColorTemp_t colorTemp, int* bgain,tvColorTempSourceOffset_t sourceId);
 
@@ -1565,8 +1559,9 @@ tvError_t GetColorTemp_Bgain_onSource(tvColorTemp_t colorTemp, int* bgain,tvColo
  *
  * This function sets or saves the rpostoffset value for a specfic color temperature and video source. If it is set operation (saveOnly=0) @n
  * the rgb gain and offset for the specified colour temperature will be loaded in white balance module and @n
- * the new rpostoffset gain value from this API will be updated, but not saved for future use. The rpostoffset value will be discarded whenever
- * picture mode or primary video source or primary video format changes.
+ * the new rpostoffset gain value from this API will be updated, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  * If it is save operation (saveOnly =1) then the rpostoffset will be saved for the specific video source and colour temperature. The saved 
  * rpostoffset value should be automatically applied in white balance module when the colour temperaure choice is made as result of 
  * picture mode change or primary video format change or primary video source change.
@@ -1575,7 +1570,7 @@ tvError_t GetColorTemp_Bgain_onSource(tvColorTemp_t colorTemp, int* bgain,tvColo
  * @param[in] rpostoffset          - Rpostoffset Value to be set. Valid range is  (-1024 to +1023)
  * @param[in] sourceId             - SourceId value. Valid value will be a member of ::tvColorTempSourceOffset_t
  * @param[in] saveOnly             - Save=1 / Set=0 ( @a 0 for rpostoffset value will be applied to PQ HW. i.e changes can be visible immediately on screen
- *                                                    @a 1 for rpostoffset value will be saved and applied later)
+ *                                                    @a 1 for rpostoffset value will be saved and applied later i.e changes not visible immediately for current video)
  *
  * @return tvError_t
  *
@@ -1584,7 +1579,7 @@ tvError_t GetColorTemp_Bgain_onSource(tvColorTemp_t colorTemp, int* bgain,tvColo
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetColorTemp_R_post_offset_onSource(tvColorTemp_t colorTemp, int rpostoffset,tvColorTempSourceOffset_t sourceId, int saveOnly);
 
@@ -1603,7 +1598,7 @@ tvError_t SetColorTemp_R_post_offset_onSource(tvColorTemp_t colorTemp, int rpost
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetColorTemp_R_post_offset_onSource(tvColorTemp_t colorTemp, int* rpostoffset,tvColorTempSourceOffset_t sourceId);
 
@@ -1612,8 +1607,9 @@ tvError_t GetColorTemp_R_post_offset_onSource(tvColorTemp_t colorTemp, int* rpos
  *
  * This function sets or saves the gpostoffset value for a specfic color temperature and video source. If it is set operation (saveOnly=0) @n
  * the rgb gain and offset for the specified colour temperature will be loaded in white balance module and @n
- * the new gpostoffset gain value from this API will be updated, but not saved for future use. The gpostoffset value will be discarded whenever
- * picture mode or primary video source or primary video format changes.
+ * the new gpostoffset gain value from this API will be updated, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  * If it is save operation (saveOnly =1) then the gpostoffset will be saved for the specific video source and colour temperature. The saved 
  * gpostoffset value should be automatically applied in white balance module when the colour temperaure choice is made as result of 
  * picture mode change or primary video format change or primary video source change.
@@ -1622,7 +1618,7 @@ tvError_t GetColorTemp_R_post_offset_onSource(tvColorTemp_t colorTemp, int* rpos
  * @param[in] gpostoffset          - Gpostoffset Value to be set. Valid range is  (-1024 to +1023)
  * @param[in] sourceId             - SourceId value. Valid value will be a member of ::tvColorTempSourceOffset_t
  * @param[in] saveOnly             - Save=1 / Set=0 ( @a 0 for gpostoffset value will be applied to PQ HW. i.e changes can be visible immediately on screen
- *                                                    @a 1 for gpostoffset value will be saved and applied later)
+ *                                                    @a 1 for gpostoffset value will be saved and applied later i.e changes not visible immediately for current video)
  *
  * @return tvError_t
  * @retval tvERROR_NONE             - Success
@@ -1630,7 +1626,7 @@ tvError_t GetColorTemp_R_post_offset_onSource(tvColorTemp_t colorTemp, int* rpos
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetColorTemp_G_post_offset_onSource(tvColorTemp_t colorTemp, int gpostoffset,tvColorTempSourceOffset_t sourceId, int saveOnly);
 
@@ -1650,7 +1646,7 @@ tvError_t SetColorTemp_G_post_offset_onSource(tvColorTemp_t colorTemp, int gpost
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetColorTemp_G_post_offset_onSource(tvColorTemp_t colorTemp, int* gpostoffset,tvColorTempSourceOffset_t sourceId);
 
@@ -1659,8 +1655,9 @@ tvError_t GetColorTemp_G_post_offset_onSource(tvColorTemp_t colorTemp, int* gpos
  *
  * This function sets or saves the bpostoffset value for a specfic color temperature and video source. If it is set operation (saveOnly=0) @n
  * the rgb gain and offset for the specified colour temperature will be loaded in white balance module and @n
- * the new bpostoffset gain value from this API will be updated, but not saved for future use. The bpostoffset value will be discarded whenever
- * picture mode or primary video source or primary video format changes.
+ * the new bpostoffset gain value from this API will be updated, but not saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  * If it is save operation (saveOnly =1) then the bpostoffset will be saved for the specific video source and colour temperature. The saved 
  * bpostoffset value should be automatically applied in white balance module when the colour temperaure choice is made as result of 
  * picture mode change or primary video format change or primary video source change.
@@ -1669,7 +1666,7 @@ tvError_t GetColorTemp_G_post_offset_onSource(tvColorTemp_t colorTemp, int* gpos
  * @param[in] bpostoffset          - Bpostoffset Value to be set. Valid range is  (-1024 to +1023)
  * @param[in] sourceId             - SourceId value. Valid value will be a member of ::tvColorTempSourceOffset_t
  * @param[in] saveOnly             - Save=1 / Set=0 ( @a 0 for bpostoffset value will be applied to PQ HW. i.e changes can be visible immediately on screen
- *                                                    @a 1 for bpostoffset value will be saved and applied later)
+ *                                                    @a 1 for bpostoffset value will be saved and applied later i.e changes not visible immediately for current video)
  *
  * @return tvError_t
  * @retval tvERROR_NONE             - Success
@@ -1677,7 +1674,7 @@ tvError_t GetColorTemp_G_post_offset_onSource(tvColorTemp_t colorTemp, int* gpos
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetColorTemp_B_post_offset_onSource(tvColorTemp_t colorTemp, int bpostoffset,tvColorTempSourceOffset_t sourceId, int saveOnly);
 
@@ -1696,7 +1693,7 @@ tvError_t SetColorTemp_B_post_offset_onSource(tvColorTemp_t colorTemp, int bpost
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetColorTemp_B_post_offset_onSource(tvColorTemp_t colorTemp, int* bpostoffset,tvColorTempSourceOffset_t sourceId);
 
@@ -1715,16 +1712,34 @@ tvError_t GetColorTemp_B_post_offset_onSource(tvColorTemp_t colorTemp, int* bpos
  * @retval tvERROR_INVALID_STATE          - Interface is not initialized
  * @retval tvERROR_GENERAL                - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t EnableWBCalibrationMode(bool value);
+
+/**
+ * @brief Gets the current WB mode
+ *
+ * This function returns the current status of white balance calibration mode.
+ *
+ * @param[out] value                        - Current WB mode ( @a true for enable , @a false for disable )
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE                   - Success
+ * @retval tvERROR_INVALID_PARAM          - Parameter is invalid
+ * @retval tvERROR_INVALID_STATE          - Interface is not initialized
+ * @retval tvERROR_GENERAL                - Underlying failures - SoC, memory, etc
+ *
+ * @pre TvInit() should be called before calling this API
+ */
+tvError_t GetCurrentWBCalibrationMode(bool *value);
 
 /**
  * @brief Sets the gamma calibrated values to gamma HW for current selected colour temperature.
  *
  * This function sets the gamma calibrated values(0 - 1023) for the primary colors to gamma Hardware
- * for the current selected colour temperature, but they are not saved for future use. The gamma values
- * will be discarded on colour temperature value change as a result of picture mode change or primary video source
+ * for the current selected colour temperature, but they are not saved in picture profile database. The gamma values
+ * will be discarded and default value from picture profile database is used on colour temperature value change as a result of picture mode change or primary video source
  * change or primary vidoe format change.
  *
  * @param[in] pData_R       - Array of gamma red values. Valid range is (0 - 1023)
@@ -1739,14 +1754,14 @@ tvError_t GetColorTemp_B_post_offset_onSource(tvColorTemp_t colorTemp, int* bpos
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
 
 /**
- * @brief Gets the current gamma calibrated values
+ * @brief Gets the default gamma values from picture profile database.
  *
- * This function gets the gamma calibrated values(0 - 65535) for the primary colors for a specific color temperature.
+ * This function gets the default gamma calibrated values(0 - 65535) for the primary colors for a specific color temperature.
  *
  * @param[in] colortemp       - Color temperature. Valid value will be member of ::tvColorTemp_t
  * @param[out] pData_R        - Array of gamma red values. Valid range is (0 - 1023)
@@ -1761,14 +1776,35 @@ tvError_t SetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsign
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
-tvError_t GetGammaTable(tvColorTemp_t colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t GetDefaultGammaTable(tvColorTemp_t colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+
+/**
+ * @brief Gets the current gamma calibrated values from gamma HW for current selected colour temperature.
+ *
+ * This function gets the current gamma calibrated values(0 - 65535) for the primary colors for a current color temperature.
+ *
+ * @param[out] pData_R        - Array of gamma red values. Valid range is (0 - 1023)
+ * @param[out] pData_G        - Array of gamma green values. Valid range is (0 - 1023)
+ * @param[out] pData_B        - Array of gamma blue values. Valid range is (0 - 1023)
+ * @param[out] size           - Common size of each array. Valid range is (0 - 256)
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE             - Success
+ * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
+ * @retval tvERROR_INVALID_STATE    - Interface is not initialized
+ * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
+ *
+ * @pre TvInit() should be called before calling this API
+ */
+tvError_t GetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
 
 /**
  * @brief Saves the gamma calibrated values.s
  *
- * This function saves the gamma calibrated values for the primary colors for a specific color temperature.
+ * This function saves the gamma calibrated values in picture profile database for the primary colors for a specific color temperature.
  * The saved gamma calibrated values will be automatically applied when the specified colour temperature choice is made
  * as a result of picture mode change or primary video source change or primary vidoe format change.
  *
@@ -1785,16 +1821,16 @@ tvError_t GetGammaTable(tvColorTemp_t colortemp, unsigned short *pData_R, unsign
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SaveGammaTable(tvColorTemp_t colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
 
 /**
  * @brief Sets the calibrated Dolby vision TMAX paramaeter in the Dolby vision core.
  *
- * This function sets the Dolby vision TMAX paramaeter in the Dolby vision core, but will not be saved for future use.
- * The TMAX parameter will be discarded whenever there is picture mode change or primary video source
- * change or primary vidoe format change.
+ * This function sets the Dolby vision TMAX paramaeter in the Dolby vision core, but will not be saved in picture profile database. 
+ * The value is discarded and default value from picture profile database is used when primary video format 
+ * or primary video source or picture mode changes.
  *
  * @param[in] value       - Value of the TMAX to be set. Valid range is (0 to 10000)
  *
@@ -1803,9 +1839,10 @@ tvError_t SaveGammaTable(tvColorTemp_t colortemp, unsigned short *pData_R, unsig
  * @retval tvERROR_NONE             - Success
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
+ * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetDvTmaxValue(int value);    
 
@@ -1819,11 +1856,12 @@ tvError_t SetDvTmaxValue(int value);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM    - Parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
+ * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t GetDvTmaxValue(int *value);
 
@@ -1831,7 +1869,7 @@ tvError_t SetDvTmaxValue(int value);
 /**
  * @brief Saves the Dolby vision TMAX paramaeter
  *
- * This function saves the Dolby vision TMAX paramaeter for the specified LDIM state level.
+ * This function saves the Dolby vision TMAX paramaeter in picture profile database for the specified LDIM state level.
  * The saved TMAX value will be applied in Dolby Vision core whenever the specified ldim state level is selected 
  * as a result of picture mode change or primary video source change or primary vidoe format change.
  *
@@ -1843,9 +1881,10 @@ tvError_t SetDvTmaxValue(int value);
  * @retval tvERROR_NONE             - Success
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
+ * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t SaveDvTmaxValue(ldimStateLevel_t state, int value);
 
@@ -1860,23 +1899,24 @@ tvError_t SetDvTmaxValue(int value);
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetSupportedComponentColor(int *blComponentColor);
 
 /**
  * @brief Sets current component saturation
  *
- * This function updates the component saturation for the specific color to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the component saturation value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved component saturation value should be applied automatically whenever the  current picture mode, current primary video format
  *
- * @param[in] blSaturationColor          - Component color. Valid value will be a member of ::tvDataComponentColor_t
+ * @param[in] blSaturationColor          - Component color. Valid value will be one of the member of ::tvDataComponentColor_t.
+ *                                         If more than one value is bitwise OR-ed and passed then the function should return invalid param.
  * @param[in] saturation                 - Saturation value to be set. Valid range is (0 - 100)
  *
  * @return tvError_t
@@ -1887,7 +1927,7 @@ tvError_t GetSupportedComponentColor(int *blComponentColor);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() and SetCMSState() should be called before calling this API
+ * @pre TvInit() and SetCMSState() should be called before calling this API
  *
  * @see SetCMSState()
  */
@@ -1910,16 +1950,16 @@ tvError_t SetCurrentComponentSaturation(tvDataComponentColor_t blSaturationColor
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentComponentSaturation(tvDataComponentColor_t blSaturationColor, int *saturation);
 
 /**
  * @brief Sets current component hue
  *
- * This function updates the component hue for the specific color to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the component hue value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved component hue value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] blHueColor               - Component color. Valid value will be a member of ::tvDataComponentColor_t
  * @param[in] hue                      - Hue value to be set. Valid range is (0 - 100)
@@ -1932,7 +1972,7 @@ tvError_t GetCurrentComponentSaturation(tvDataComponentColor_t blSaturationColor
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() and SetCMSState() should be called before calling this API
+ * @pre TvInit() and SetCMSState() should be called before calling this API
  *
  * @see SetCMSState()
  */
@@ -1955,16 +1995,16 @@ tvError_t SetCurrentComponentHue(tvDataComponentColor_t blHueColor, int hue);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentComponentHue(tvDataComponentColor_t blHueColor, int *hue);
 
 /**
  * @brief Sets the current component luma value
  *
- * This function updates the component luma for the specific color to PQ module. The change takes effect for current
- * primary video source selected, video format played and picture mode selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function updates the component luma value to hardware. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved component lume value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] blLumaColor            - Component color. Valid value will be a member of ::tvDataComponentColor_t
  * @param[in] Luma                    - Luma value to be set. Valid range is (0 - 30)
@@ -1977,7 +2017,7 @@ tvError_t GetCurrentComponentHue(tvDataComponentColor_t blHueColor, int *hue);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() and SetCMSState() should be called before calling this API
+ * @pre TvInit() and SetCMSState() should be called before calling this API
  *
  * @see SetCMSState()
  */
@@ -2000,14 +2040,14 @@ tvError_t SetCurrentComponentLuma(tvDataComponentColor_t blLumaColor, int Luma);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetCurrentComponentLuma(tvDataComponentColor_t blLumaColor, int *Luma);
 
 /**
  * @brief Save the CMS value
  *
- * This function saves the CMS value for the specific picture mode, primary video format type 
+ * This function saves the CMS value in picture profile database for the specific picture mode, primary video format type 
  * and primary video source. The saved hue value should be applied automatically by whenever the 
  * specified picture mode is selected, specified primary video format is played, specified primary video source is selected
  * and the CMS state is enabled for that combination.
@@ -2033,16 +2073,16 @@ tvError_t GetCurrentComponentLuma(tvDataComponentColor_t blLumaColor, int *Luma)
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t SaveCMS(tvVideoSrcType_t videoSrcType, int pq_mode,tvVideoFormatType_t videoFormatType,tvComponentType_t component_type,tvDataComponentColor_t color_type,int cms_value);
 
 /**
- * @brief Sets the CMS state
+ * @brief Sets and save's the CMS state
  *
- * This function enable or disable the CMS state. The change is applied to for the current picture mode selected,
- * current primary video format played and current primary video source selected, but not saved for future use. 
- * The value is discarded if primary video format or primary video source or picture mode changes.
+ * This function enable or disable the CMS state. The change is applied for current primary video source selected,
+ * video format played and picture mode selected and if successful will be saved in override picture profile database.
+ * The saved CMS state value should be applied automatically whenever the  current picture mode, current primary video format
  *
  * @param[in] enableCMSState        - CMS state to be set. @n
  *                                    Valid values are true if need to be enabled and false if need to be disabled.
@@ -2050,15 +2090,34 @@ tvError_t GetCurrentComponentLuma(tvDataComponentColor_t blLumaColor, int *Luma)
  * @return tvError_t
  *
  * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE             - Interface is not initialized
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetCMSState(bool enableCMSState);
 
+/**
+ * @brief Gets the CMS state
+ *
+ * This function gets the current CMSState for the current picture mode selected,
+ * current primary video format played and current primary video source selected. 
+ *
+ * @param[out] enableCMSState        - Current CMS state set. @n
+ *                                    Valid values are true if it is enabled and false if it is disabled.
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Parameter is invalid
+ * @retval tvERROR_INVALID_STATE             - Interface is not initialized
+ * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
+ * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
+ *
+ * @pre TvInit() should be called before calling this API
+ */
+tvError_t GetCMSState(bool *enableCMSState);
 
 /**
  * @brief Gets the default PQ Setting parameters
@@ -2067,7 +2126,7 @@ tvError_t SetCMSState(bool enableCMSState);
  * and primary video format.
  *
  * @param[in] videoSrcType          - Source input value. Valid value will be a member of ::tvVideoSrcType_t
- * @param[in] pqIndex               - Valid values are as per values will be a member of ::tvPQModeIndex_t
+ * @param[in] pqIndex               - Picture mode index value. Valid values are as per values will be a member of ::tvPQModeIndex_t
  * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
  * @param[in] pqParamIndex          - The PQ parmaeter enum for which the default value is expected. Valid value will be a member of  ::tvPQParameterIndex_t
  * @param[out] value                - The default value returned for the requested PQ setting parameter in pqParamIndex.
@@ -2080,21 +2139,45 @@ tvError_t SetCMSState(bool enableCMSState);
  * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
  * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
- tvError_t GetDefaultParams(int pqIndex,tvVideoSrcType_t videoSrcType,tvVideoFormatType_t videoFormatType, tvPQParameterIndex_t pqParamIndex, int *value);
+ tvError_t GetDefaultPQParams(int pqIndex,tvVideoSrcType_t videoSrcType,tvVideoFormatType_t videoFormatType, tvPQParameterIndex_t pqParamIndex, int *value);
 
+
+/**
+ * @brief Gets the PQ Setting parameters
+ *
+ * This function returns the override values for various PQ Setting parameters for a given picture mode index, primary video source @n
+ * and primary video format.
+ *
+ * @param[in] pqIndex               - Picture mode index value. Valid values will be a member of ::tvPQModeIndex_t
+ * @param[in] videoSrcType          - Source input value. Valid value will be a member of ::tvVideoSrcType_t
+ * @param[in] videoFormatType       - Video format type value. Valid value will be a member of ::tvVideoFormatType_t
+ * @param[in] pqParamIndex          - The PQ parmaeter enum for which the default value is expected. Valid value will be a member of  ::tvPQParameterIndex_t
+ * @param[out] value                - The override value returned for the requested PQ setting parameter in pqParamIndex.
+ *
+ * @return tvError_t
+ *
+ * @retval tvERROR_NONE                      - Success
+ * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
+ * @retval tvERROR_INVALID_STATE             - Interface is not initialized
+ * @retval tvERROR_OPERATION_NOT_SUPPORTED   - Operation is not supported
+ * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
+ *
+ * @pre TvInit() should be called before calling this API
+ */
+tvError_t GetPQParams(int pqIndex,tvVideoSrcType_t videoSrcType,tvVideoFormatType_t videoFormatType, tvPQParameterIndex_t pqParamIndex, int *value);
 
 /**
  * @brief Gets the max gamma/whitebalance gain value capable for the platform.
  *
  * This function returns the max gamma gain value capable for the platform. The valid range can be in powers of 2 @n
- * from 2^10 till 2^31.
+ * from 2^10 till (2^31)-1.
  *
  * @return int
  *
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 int GetMaxGainValue();
 
@@ -2111,7 +2194,7 @@ int GetMaxGainValue();
  * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t EnableGammaMode(int mode);
 
@@ -2119,7 +2202,7 @@ tvError_t EnableGammaMode(int mode);
  * @brief Sets the gamma pattern
  *
  * This function sets the primary color level at 10bit resolution( 0 - 1023 ). Should bypass all PQ elements @n
- * and display the full screen pattern of the primary colour passed.
+ * and display the full screen pattern of the primary colour passed. This function will only set and does'nt save the value.
  *
  * @param[in] is_10_bit         - Value to check if red/green/blue paramter is 10 bit resolution or 8 bit resolution. @n
  *                                  Valid values are  ( @a 0 for is 10 bit,  @a 1 for 8 bit). If 8 bit resolution is passed @n
@@ -2135,7 +2218,7 @@ tvError_t EnableGammaMode(int mode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() and SetGammaPatternMode(true) should be called before calling this API
+ * @pre TvInit() and SetGammaPatternMode(true) should be called before calling this API
  *
  * @see SetGammaPatternMode()
  */
@@ -2144,16 +2227,13 @@ tvError_t SetGammaPattern(int is_10_bit, int R_Value, int G_Value, int B_Value);
 /**
  * @brief Gets the target x and y coordinates for the panel gamma
  *
- * This function returns the target x and y coordinates for the panel gamma
+ * This function returns the target x and y coordinates for a given color temperature and as defined by CIE 1931 color space chromaticity coordinates for the panel gamma
  *
- * @param[in] colorTemp            - Colour temperature value. Valid value will be a member of ::tvColorTemp_t
- * @param[out] x                - X coordinate value. Range is 0 to 1.0.
- * @param[out] y                - Y coordinate value. Range is 0 to 1.0.
+ * @param[in] colorTemp            - Colour temperature value. The valid value will be a member of::tvColorTemp_t
+ * @param[out] x                   - X coordinate value is as defined by CIE 1931 color space chromaticity coordinates. The range is 0 to 1.0.
+ * @param[out] y                   - Y coordinate value is as defined by CIE 1931 color space chromaticity coordinates. The range is 0 to 1.0.
  *
- * @return none
- *
- *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 
 void GetTVGammaTarget(tvColorTemp_t colorTemp,double *x, double *y);
@@ -2161,9 +2241,10 @@ void GetTVGammaTarget(tvColorTemp_t colorTemp,double *x, double *y);
 /**
  * @brief Sets the gamma pattern mode
  *
- * This function allows gamma pattern mode to be enabled or disabled. Only when enabled the SetGammaPattern and SetGrayPattern APIs will take effect. @n
+ * This function allows gamma pattern mode to be enabled or disabled. Only if it is enabled the API's SetGammaPattern and SetGrayPattern will take effect. @n
  * When enabled the gamma module will be disabled and system ready to accept the new pattern values from SetGammaPattern and SetGrayPattern APIs. @n
  * When disabled the last set gamma values before the SetGammaPatternMode(true) API call will be restored.
+ * This function will only set and does'nt save the value.
  *
  * @param[in] mode         - Valid values are true and false. true when gamma pattern mode needs to be enabled @n
  *                             false when gamma pattern mode needs to be enabled.
@@ -2171,11 +2252,10 @@ void GetTVGammaTarget(tvColorTemp_t colorTemp,double *x, double *y);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  *
  * @see SetGammaPattern()
  */
@@ -2198,7 +2278,7 @@ tvError_t SetGammaPatternMode(bool mode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t SetRGBPattern(int r,int g, int b) ;
 
@@ -2214,11 +2294,11 @@ tvError_t SetRGBPattern(int r,int g, int b) ;
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM    - Parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetRGBPattern(int *r,int *g,int *b);
 
@@ -2237,7 +2317,7 @@ tvError_t GetRGBPattern(int *r,int *g,int *b);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() and SetGammaPatternMode(true) should be called before calling this API
+ * @pre TvInit() and SetGammaPatternMode(true) should be called before calling this API
  *
  * @see SetGammaPatternMode()
  */
@@ -2253,11 +2333,11 @@ tvError_t SetGrayPattern(int YUVValue);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM    - Parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t GetGrayPattern(int* YUVValue);
 
@@ -2272,11 +2352,11 @@ tvError_t SetGrayPattern(int YUVValue);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
+ * @retval tvERROR_INVALID_PARAM    - Parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t GetOpenCircuitStatus(int *status);
 
@@ -2293,11 +2373,10 @@ tvError_t GetOpenCircuitStatus(int *status);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t EnableLDIMPixelCompensation(bool mode);
 
@@ -2314,11 +2393,10 @@ tvError_t EnableLDIMPixelCompensation(bool mode);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t EnableLDIM(bool mode);
 
@@ -2330,7 +2408,7 @@ tvError_t EnableLDIM(bool mode);
  * and repeated for all LDIM zones sequentially. At the end of the test the orginal state of all LDIM zone is restored.
  *
  * @param[in] mode                 - The ldim sequence test mode. Valid value is 2.
- * @param[in] delay                - Number of miiliseconds a given ldim zone need to be turned on.
+ * @param[in] delay                - Number of miiliseconds a given ldim zone need to be turned on. Valid value is 1-1000ms.
  *
  * @return tvError_t
  *
@@ -2339,7 +2417,7 @@ tvError_t EnableLDIM(bool mode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t StartLDIMSequenceTest(int mode, int delay);
 
@@ -2359,7 +2437,7 @@ tvError_t EnableLDIM(bool mode);
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
  tvError_t SetBacklightTestMode(tvBacklightTestMode_t mode);
 
@@ -2375,11 +2453,10 @@ tvError_t EnableLDIM(bool mode);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t EnableWhiteBalance(bool mode);
 
@@ -2395,11 +2472,10 @@ tvError_t EnableWhiteBalance(bool mode);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t EnableDynamicContrast(bool mode);
 
@@ -2415,50 +2491,13 @@ tvError_t EnableDynamicContrast(bool mode);
  * @return tvError_t
  *
  * @retval tvERROR_NONE             - Success
- * @retval tvERROR_INVALID_PARAM    - Input parameter is invalid
  * @retval tvERROR_INVALID_STATE    - Interface is not initialized
  * @retval tvERROR_GENERAL          - Underlying failures - SoC, memory, etc
  *
- * @pre tvInit() should be called before calling this API
+ * @pre TvInit() should be called before calling this API
  */
 tvError_t EnableLocalContrast(bool mode);
 
-/**
- * @brief Sets wake-up configuration
- *
- * This function enables/disables the specific deepsleep wake-up source
- *
- * @param[in] src_type                     - Wakeup source type. Valid value will be a member of ::tvWakeupSrcType_t
- * @param[in] value                        - Enable/disable wakeup source to be set ( 0 for @a disable and 1 for @a enable )
- *
- * @return tvError_t
- *
- * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
- * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, write failure, etc
- *
- * @pre tvInit() should be called before calling this API
-*/
-tvError_t SetWakeupConfig(const tvWakeupSrcType_t src_type, const bool value);
-
-/**
- * @brief Gets current video Source
- *
- * This function gets the video Source
- *
- * @param[out] currentSource                 - Current video source. Valid value will be a member of ::tvVideoSrcType_t
- *
- * @return tvError_t
- *
- * @retval tvERROR_NONE                      - Success
- * @retval tvERROR_INVALID_PARAM             - Input parameter is invalid
- * @retval tvERROR_INVALID_STATE             - Interface is not initialized
- * @retval tvERROR_GENERAL                   - Underlying failures - SoC, memory, etc
- *
- * @pre tvInit() should be called before calling this API
- */
-tvError_t GetCurrentSource(tvVideoSrcType_t *currentSource);
 #ifdef __cplusplus
 }
 #endif

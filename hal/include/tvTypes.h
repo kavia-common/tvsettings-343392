@@ -1,5 +1,5 @@
 /*
-* If not stated otherwise in this file or this component's Licenses.txt file the
+* If not stated otherwise in this file or this component's LICENSE file the
 * following copyright and licenses apply:
 *
 * Copyright 2016 RDK Management
@@ -85,6 +85,10 @@ typedef enum
     tvBacklightMode_MAX = 0x10                 //!< End of enum
 }tvBacklightMode_t;
 
+/**
+ * @brief Enumeration defining the supported video format types
+ *
+ */
 typedef enum tvVideoFormatType_e {
     VIDEO_FORMAT_NONE  	   = 0,                 //!< No video format
     VIDEO_FORMAT_HDR10,                         //!< Video format is HDR10
@@ -97,6 +101,10 @@ typedef enum tvVideoFormatType_e {
     VIDEO_FORMAT_MAX                            //!< End of enum
 } tvVideoFormatType_t;
 
+/**
+ * @brief Enumeration defining the supported source offset
+ *
+ */
 typedef enum tvColorTempSourceOffset_e {
     ALL_SRC_OFFSET = -1,        //!< Video source offset is all
     HDMI_OFFSET    = 0,         //!< Video source offset HDMI and tuner
@@ -105,25 +113,29 @@ typedef enum tvColorTempSourceOffset_e {
     MAX_OFFSET     = 3          //!< End of enum.
 } tvColorTempSourceOffset_t;
 
+/**
+ * @brief Enumeration defining the supported video source types
+ *
+ */
 typedef enum tvVideoSrcType_e {
     VIDEO_SOURCE_ALL        = -1,               //!< Video source is All
-	VIDEO_SOURCE_ANALOGUE = 0,                  //!< Video source is Analogue
-	VIDEO_SOURCE_COMPOSITE1,                    //!< Video source is Composite1
-	VIDEO_SOURCE_COMPOSITE2,                    //!< Video source is Composite2
-	VIDEO_SOURCE_YPBPR1,                        //!< Video source is YPbPr1
-	VIDEO_SOURCE_YPBPR2,                        //!< Video source is YPbPr2
+    VIDEO_SOURCE_ANALOGUE = 0,                  //!< Video source is Analogue
+    VIDEO_SOURCE_COMPOSITE1,                    //!< Video source is Composite1
+    VIDEO_SOURCE_COMPOSITE2,                    //!< Video source is Composite2
+    VIDEO_SOURCE_YPBPR1,                        //!< Video source is YPbPr1
+    VIDEO_SOURCE_YPBPR2,                        //!< Video source is YPbPr2
     VIDEO_SOURCE_HDMI1,                         //!< Video source is HDMI1
     VIDEO_SOURCE_HDMI2,                         //!< Video source is HDMI2
     VIDEO_SOURCE_HDMI3,                         //!< Video source is HDMI3
     VIDEO_SOURCE_HDMI4,                         //!< Video source is HDMI4
-	VIDEO_SOURCE_VGA,                           //!< Video source is VGA
-	VIDEO_SOURCE_IP,                            //!< Video source is IP
-	VIDEO_SOURCE_TUNER,                         //!< Video source is Tuner
-	VIDEO_SOURCE_SVIDEO,                        //!< Video source is SVideo
-	VIDEO_SOURCE_RESERVED,                      //!< Video source reserved
-	VIDEO_SOURCE_RESERVED1,                     //!< Video source reserved
-	VIDEO_SOURCE_RESERVED2,                     //!< Video source reserved
-	VIDEO_SOURCE_RESERVED3,                     //!< Video source reserved
+    VIDEO_SOURCE_VGA,                           //!< Video source is VGA
+    VIDEO_SOURCE_IP,                            //!< Video source is IP
+    VIDEO_SOURCE_TUNER,                         //!< Video source is Tuner
+    VIDEO_SOURCE_SVIDEO,                        //!< Video source is SVideo
+    VIDEO_SOURCE_RESERVED,                      //!< Video source reserved
+    VIDEO_SOURCE_RESERVED1,                     //!< Video source reserved
+    VIDEO_SOURCE_RESERVED2,                     //!< Video source reserved
+    VIDEO_SOURCE_RESERVED3,                     //!< Video source reserved
     VIDEO_SOURCE_MAX                            //!< End of enum.
 } tvVideoSrcType_t;
 
@@ -139,7 +151,7 @@ typedef enum
     tvVideoResolution_2880x288,                //!< Resolution is 2880x288
     tvVideoResolution_640x480,                 //!< Resolution is 640x480
     tvVideoResolution_720x480,                 //!< Resolution is 720x480
-    tvVideoResolution_800x480,                 //!< Resolution is 800x48
+    tvVideoResolution_800x480,                 //!< Resolution is 800x480
     tvVideoResolution_852x480,                 //!< Resolution is 852x480
     tvVideoResolution_854x480,                 //!< Resolution is 854x480
     tvVideoResolution_1440x480,                //!< Resolution is 1440x480
@@ -158,7 +170,7 @@ typedef enum
     tvVideoResolution_1024x768,                //!< Resolution is 1024x768
     tvVideoResolution_1280x768,                //!< Resolution is 1280x768
     tvVideoResolution_1360x768,                //!< Resolution is 1360x768
-    tvVideoResolution_1366x768,                //!< Resolution is 1366x76
+    tvVideoResolution_1366x768,                //!< Resolution is 1366x768
     tvVideoResolution_1440x900,                //!< Resolution is 1440x900
     tvVideoResolution_1600x900,                //!< Resolution is 1600x900
     tvVideoResolution_1280x960,                //!< Resolution is 1280x960
@@ -270,6 +282,10 @@ typedef enum
     tvDataColor_MAX = 64                        //!< End of enum
 }tvDataComponentColor_t;
 
+/**
+ * @brief Enumeration defining the supported component types
+ *
+ */
 typedef enum tvComponentType_e 
 {
     COMP_NONE=0,                                //!< No Component
@@ -279,42 +295,66 @@ typedef enum tvComponentType_e
     COMP_MAX                                    //!< End of enum
 }tvComponentType_t;
 
+/**
+ * @brief Enumeration defining the supported PQ mode types
+ *
+ */
 typedef enum tvPQModeIndex {
     PQ_MODE_INVALID  = -1,                      //!< Picture mode is Invalid
-    PQ_MODE_STANDARD  = 0,                      //!< Picture mode is Standard or Entertainment */
-    PQ_MODE_VIVID =1 ,                          //!< Picture mode is Vivid or Dynamic */
-    PQ_MODE_ENERGY_SAVING =2,                   //!< Picture mode is Energy Saving */
-    PQ_MODE_CUSTOM =3,                          //!< Picture mode is Custom or Expert */
-    PQ_MODE_THEATER =4 ,                        //!< Picture mode is Theater or Movie */
+    PQ_MODE_STANDARD  = 0,                      //!< Picture mode is "Standard" or "Entertainment" */
+    PQ_MODE_VIVID =1 ,                          //!< Picture mode is "Vivid" or "Dynamic" */
+    PQ_MODE_ENERGY_SAVING =2,                   //!< Picture mode is "Energysaving" */
+    PQ_MODE_CUSTOM =3,                          //!< Picture mode is "Custom" or "Expert" */
+    PQ_MODE_THEATER =4 ,                        //!< Picture mode is "Theater" or "Movie" */
     PQ_MODE_RESERVED1 =5 ,                      //!< Picture mode is Reserved */
     PQ_MODE_RESERVED2 =6 ,                      //!< Picture mode is Reserved */
-    PQ_MODE_GAME =7,                            //!< Picture mode is Game */
-    PQ_MODE_SPORTS =8 ,                         //!< Picture mode is Sports */
-    PQ_MODE_GRAPHICS =9 ,                       //!< Picture mode is Graphics */
-    PQ_MODE_FMM =10,                            //!< Picture mode is Film Maker mode */
+    PQ_MODE_GAME =7,                            //!< Picture mode is "Game" */
+    PQ_MODE_SPORTS =8 ,                         //!< Picture mode is "Sports" */
+    PQ_MODE_GRAPHICS =9 ,                       //!< Picture mode is "Graphics" */
+    PQ_MODE_FMM =10,                            //!< Picture mode is "Filmmaker" */
     PQ_MODE_MAX=15                              //!< End of enum
 }tvPQModeIndex_t;
 
+/**
+ * @brief Enumeration defining the supported PQ param types
+ *
+ */
 typedef enum tvPQParameterIndex {
     PQ_PARAM_BRIGHTNESS  = 0,                   //!< Picture parmaeter is Brightness
-    PQ_PARAM_CONTRAST  ,                        //!< Picture parmaeter is Contrast
-    PQ_PARAM_SHARPNESS ,                        //!< Picture parmaeter is Sharpness
-    PQ_PARAM_SATURATION ,                       //!< Picture parmaeter is Saturation
-    PQ_PARAM_BACKLIGHT  ,                       //!< Picture parmaeter is Backlight
-    PQ_PARAM_HUE  ,                             //!< Picture parmaeter is Hue
-    PQ_PARAM_ASPECT_RATIO  ,                    //!< Picture parmaeter is Aspect ratio
-    PQ_PARAM_COMPONENT_SATURATION  ,            //!< Picture parmaeter is Component saturation
-    PQ_PARAM_COMPONENT_HUE  ,                   //!< Picture parmaeter is Component Hue
-    PQ_PARAM_COMPONENT_LUMA ,                   //!< Picture parmaeter is Component Luma
+    PQ_PARAM_CONTRAST,                          //!< Picture parmaeter is Contrast
+    PQ_PARAM_SHARPNESS,                         //!< Picture parmaeter is Sharpness
+    PQ_PARAM_SATURATION,                        //!< Picture parmaeter is Saturation
+    PQ_PARAM_HUE,                               //!< Picture parmaeter is Hue
+    PQ_PARAM_BACKLIGHT,                         //!< Picture parmaeter is Backlight
     PQ_PARAM_DOLBY_MODE,                        //!< Picture parmaeter is Dolby Mode
-    PQ_PARAM_COLOR_TEMPERATURE  ,               //!< Picture parmaeter is Colour temperature
-    PQ_PARAM_HDR10_MODE,                        //!< Picture parmaeter is HDR10 mode
-    PQ_PARAM_HLG_MODE,                          //!< Picture parmaeter is HLG mode
+    PQ_PARAM_HDR10_MODE,                        //!< Picture parmaeter is HDR10 mode. To be deprecated
+    PQ_PARAM_HLG_MODE,                          //!< Picture parmaeter is HLG mode. To be deprecated
+    PQ_PARAM_ASPECT_RATIO,                      //!< Picture parmaeter is Aspect ratio
+    PQ_PARAM_COLOR_TEMPERATURE,                 //!< Picture parmaeter is Colour temperature
+    PQ_PARAM_DIMMINGMODE,                       //!< Picture parmaeter is Dimming mode
+    PQ_PARAM_LDIM,                               //!< Picture parmaeter is LDIM. To be deprecated 
     PQ_PARAM_LOCALDIMMING_LEVEL,                //!< Picture parmaeter is Local dimming level
     PQ_PARAM_LOWLATENCY_STATE,                  //!< Picture parmaeter is Low latency state
-    PQ_PARAM_DIMMINGMODE,                       //!< Picture parmaeter is Dimming mode
     PQ_PARAM_CMS,                               //!< Picture parmaeter is CMS. To be deprecated
-    PQ_PARAM_LDIM,                              //!< Picture parmaeter is LDIM. To be deprecated
+    PQ_PARAM_CMS_STATE,                         //!< Picture parmaeter is CMS. To be deprecated
+    PQ_PARAM_CMS_SATURATION_RED,                //!< Picture parmaeter is Component saturation red
+    PQ_PARAM_CMS_SATURATION_BLUE,               //!< Picture parmaeter is Component saturation blue
+    PQ_PARAM_CMS_SATURATION_GREEN,              //!< Picture parmaeter is Component saturation green
+    PQ_PARAM_CMS_SATURATION_YELLOW,              //!< Picture parmaeter is Component saturation yellow
+    PQ_PARAM_CMS_SATURATION_CYAN,               //!< Picture parmaeter is Component saturation cyan
+    PQ_PARAM_CMS_SATURATION_MAGENTA,            //!< Picture parmaeter is Component saturation magenta
+    PQ_PARAM_CMS_HUE_RED,                       //!< Picture parmaeter is Component hue red
+    PQ_PARAM_CMS_HUE_BLUE,                      //!< Picture parmaeter is Component hue blue
+    PQ_PARAM_CMS_HUE_GREEN,                     //!< Picture parmaeter is Component hue green
+    PQ_PARAM_CMS_HUE_YELLOW,                     //!< Picture parmaeter is Component hue yellow
+    PQ_PARAM_CMS_HUE_CYAN,                      //!< Picture parmaeter is Component hue cyan
+    PQ_PARAM_CMS_HUE_MAGENTA,                   //!< Picture parmaeter is Component hue magenta
+    PQ_PARAM_CMS_LUMA_RED,                      //!< Picture parmaeter is Component luma red
+    PQ_PARAM_CMS_LUMA_BLUE,                     //!< Picture parmaeter is Component luma blue
+    PQ_PARAM_CMS_LUMA_GREEN,                    //!< Picture parmaeter is Component luma green
+    PQ_PARAM_CMS_LUMA_YELLOW,                    //!< Picture parmaeter is Component luma yellow
+    PQ_PARAM_CMS_LUMA_CYAN,                     //!< Picture parmaeter is Component luma cyan
+    PQ_PARAM_CMS_LUMA_MAGENTA,                  //!< Picture parmaeter is Component luma magenta
     PQ_PARAM_MAX                                //!< End of enum
 }tvPQParameterIndex_t;
 
@@ -346,6 +386,10 @@ typedef enum
   tvDimmingMode_MAX                      //!< End of enum
 }tvDimmingMode_t;
 
+/**
+ * @brief Enumeration defining the supported LDIM states
+ *
+ */
 typedef enum _ldimStateLevel
 {
     LDIM_STATE_NONBOOST = 0,            //!< LDIM state level is non boost (AKA Normal)
@@ -354,6 +398,10 @@ typedef enum _ldimStateLevel
     LDIM_STATE_MAX,                     //!< End of enum
 } ldimStateLevel_t;
 
+/**
+ * @brief Enumeration defining the supported backlight test modes
+ *
+ */
 typedef enum tvBacklightTestMode_s{
     tvBacklightTestMode_Normal = 0,     //!< Backlight test mode is normal
     tvBacklightTestMode_Boost,          //!< Backlight test mode is boost
@@ -367,7 +415,7 @@ typedef enum tvBacklightTestMode_s{
  *
  * This callback is triggered when a video format change is encountered.
  *
- * @param[in] format   			- Type of content format
+ * @param[in] format   			- Type of content format. Valid values will be member of ::tvVideoFormatType_t
  * @param[in] userData 			- Data of the content
  *
  */
@@ -379,7 +427,7 @@ typedef void (*tvVideoFormatChangeCB)(tvVideoFormatType_t format,void *userData)
  *
  * This callback is triggered when a video content change is encountered.
  *
- * @param[in] mode                      - Types of FMM mode
+ * @param[in] mode                      - Types of FMM mode. Valid values will be member of ::tvContentType_t
  * @param[in] userData                  - Data of the content
  *
  */
@@ -402,7 +450,7 @@ typedef struct
  *
  * This callback is triggered when a video resolution change is encountered.
  *
- * @param[in] resolutionStruct    - Resolution parameter
+ * @param[in] resolutionStruct    - Resolution parameter. Valid values will be member of ::tvResolutionParam_t
  * @param[in] userData            - Data of the content
  *
  */
@@ -413,12 +461,16 @@ typedef void (*tvVideoResolutionChangeCB)(tvResolutionParam_t resolutionStruct,v
  *
  * This callback is triggered when a video framerate change is encountered.
  *
- * @param[in] frameRate            - framerate parameter
+ * @param[in] frameRate            - framerate parameter. Valid values will be member of ::tvVideoFrameRate_t
  * @param[in] userData             - Data of the content
  *
  */
 typedef void (*tvVideoFrameRateChangeCB)(tvVideoFrameRate_t frameRate,void *userData);
 
+/** 
+ * @brief Structure for the pic modes and value.@n
+   The value contains the index and parameter is applicable only for get/set of picmodes.
+ */
 typedef struct pic_modes{
     char name[PIC_MODE_NAME_MAX];       //!< name of the picture mode
     short int value;                    //!< Index of the picture mode
@@ -437,24 +489,36 @@ typedef struct _tvDataColor
      int b_offset;                              //!< Color Data is b_offset
 }tvDataColor_t;
 
+/** 
+ * @brief Structure for video format call back data. 
+ */
 typedef struct
 {
     void *userdata;                             //!< User data passed back to caller during call back
     tvVideoFormatChangeCB cb;                   //!< Video format change call back function pointed
 }tvVideoFormatCallbackData;
 
+/**
+ * @brief Structure for FMM content call back data.
+ */
 typedef struct
 {
     void *userdata;                             //!< User data passed back to caller during call back
     tvVideoContentChangeCB cb;                  //!< Video content change call back function pointed
 }tvVideoContentCallbackData;
 
+/** 
+ * @brief Structure for video resolution callback data. 
+ */
 typedef struct
 {
     void *userdata;                             //!< User data passed back to caller during call back
     tvVideoResolutionChangeCB cb;               //!< Video resolution change call back function pointed
 }tvVideoResolutionCallbackData;
 
+/** 
+ * @brief Structure for video framerate callback data. 
+ */
 typedef struct
 {
     void *userdata;                             //!< User data passed back to caller during call back

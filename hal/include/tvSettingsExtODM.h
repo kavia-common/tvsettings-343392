@@ -1,5 +1,5 @@
 /*
-* If not stated otherwise in this file or this component's Licenses.txt file the
+* If not stated otherwise in this file or this component's LICENSE file the
 * following copyright and licenses apply:
 *
 * Copyright 2016 RDK Management
@@ -38,7 +38,6 @@
 
 #ifndef _TV_SETTINGS_EXT_ODM_H
 #define _TV_SETTINGS_EXT_ODM_H
-
 #include <vector>
 #include "tvError.h"
 #include "tvTypes.h"
@@ -51,6 +50,7 @@ extern "C"
 
 /**
  * @brief Reads PQ capability information sections PQ capability configuration file. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function reads PQ capability information sections from the PQ capability configuration file. @n
  * The file format is predefined and a template file is supplied by RDK.
@@ -77,6 +77,7 @@ int ReadCapablitiesFromConfODM(std::string &rangeInfo,std::string &pqmodeInfo,st
 
 /**
  * @brief Gets the current white balance info. To be deprecated soon.
+ * @note SOC vendors can stub these ODM functions and mark it as weak
  *
  * This function gets the White balance info into the vectors
  *
