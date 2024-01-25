@@ -28,11 +28,12 @@
 #include "hdmiIn.hpp"
 
 #include "tvMgr.h"
-#include "als_bl_iniparser_ODM.h"
+#include "iniParser.h"
 #include <iostream>
 
 #include "tvTypes.h"
 #include "tvSettings.h"
+#include "tvSettingsExtODM.h"
 
 #include "tr181api.h"
 #include <sys/stat.h>

@@ -17,36 +17,44 @@
 * limitations under the License.
 */
 /**
-* @addtogroup HPK HPK
-* @{
-**/
+ * @addtogroup HPK Hardware Porting Kit
+ * @{
+ * @par The Hardware Porting Kit
+ * HPK is the next evolution of the well-defined Hardware Abstraction Layer
+ * (HAL), but augmented with more comprehensive documentation and test suites
+ * that OEM or SOC vendors can use to self-certify their ports before taking
+ * them to RDKM for validation or to an operator for final integration and
+ * deployment. The Hardware Porting Kit effectively enables an OEM and/or SOC
+ * vendor to self-certify their own Video Accelerator devices, with minimal RDKM
+ * assistance.
+ *
+ */
 
 /**
-* @defgroup TV_Settings TV Settings Module
-* @{
-**/
+ * @addtogroup TV_Settings TV Settings Module
+ * @{
+ */
+
 
 /**
-* @defgroup TV_Settings_HAL TV Settings HAL
+* @addtogroup TV_Settings_HAL TV Settings HAL
 * @{
-**/
+*/
 
 /**
 * @defgroup TV_Settings_H TV Settings Header
 * @{
-**/
+*/
 
 #ifndef _TV_SETTINGS_H
 #define _TV_SETTINGS_H
 
 #include <stdbool.h>
-#include <string>
 /*
  *@todo: Instead of tv add prefix tvSettings ie: tvSettingsError.h and tvSettingsType.h
 */
 #include "tvError.h"
 #include "tvTypes.h"
-#include "tvSettingsExtODM.h"
 #include "tvSettingsODM.h"
 
 #ifdef __cplusplus
@@ -88,7 +96,7 @@ tvError_t TvInit();
  * @retval tvERROR_NONE              - Success
  * @retval tvERROR_INVALID_STATE     - Interface is already terminated
  * @retval tvERROR_GENERAL           - Underlying failures - SoC, memory, etc
- * 
+ *
  */
  tvError_t TvTerm();
 
@@ -521,7 +529,7 @@ tvError_t SetTVDimmingMode(const char *dimmingMode);
  *
  * @pre TvInit() should be called before calling this API
  */
-tvError_t GetTVDimmingMode(const char *dimmingMode);
+tvError_t GetTVDimmingMode(char *dimmingMode);
 
 /**
  * @brief Saves the backlight dimming mode
@@ -1788,7 +1796,7 @@ tvError_t SetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsign
  * @param[out] pData_R        - Array of gamma red values. Valid range is (0 - 1023)
  * @param[out] pData_G        - Array of gamma green values. Valid range is (0 - 1023)
  * @param[out] pData_B        - Array of gamma blue values. Valid range is (0 - 1023)
- * @param[out] size           - Common size of each array. Valid range is (0 - 256)
+ * @param[in] size           - Common size of each array. Valid range is (0 - 256)
  *
  * @return tvError_t
  *
@@ -1809,7 +1817,7 @@ tvError_t GetDefaultGammaTable(tvColorTemp_t colortemp, unsigned short *pData_R,
  * @param[out] pData_R        - Array of gamma red values. Valid range is (0 - 1023)
  * @param[out] pData_G        - Array of gamma green values. Valid range is (0 - 1023)
  * @param[out] pData_B        - Array of gamma blue values. Valid range is (0 - 1023)
- * @param[out] size           - Common size of each array. Valid range is (0 - 256)
+ * @param[in] size           - Common size of each array. Valid range is (0 - 256)
  *
  * @return tvError_t
  *
