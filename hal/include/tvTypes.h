@@ -242,6 +242,8 @@ typedef enum
     tvColorTemp_BOOST_WARM,                     //!< Color Temperature is Warm for boost mode
     tvColorTemp_BOOST_COLD,                     //!< Color Temperature is Cold for boost mode
     tvColorTemp_BOOST_USER,                     //!< User defined color temperature for boost mode
+    tvColorTemp_SUPERCOLD,                      //!< Color Temperature is Supercold
+    tvColorTemp_BOOST_SUPERCOLD,                //!< Color Temperature is Supercold for boost mode
     tvColorTemp_MAX                             //!< End of enum    
 }tvColorTemp_t;
 

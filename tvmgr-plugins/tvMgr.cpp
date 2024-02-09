@@ -2119,6 +2119,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     response["colorTemp"] = "User Defined";
                     break;
 
+                case tvColorTemp_SUPERCOLD:
+                    LOGINFO("Color Temp Value: Supercold\n");
+                    response["colorTemp"] = "Supercold";
+                    break;
+
                 default:
                     LOGINFO("Color Temp Value: Standard\n");
                     response["colorTemp"] = "Standard";
@@ -2138,7 +2143,10 @@ void TVMgr::getDynamicAutoLatencyConfig()
         tvColorTemp_t ct;
         JsonObject ctObj;
         JsonArray ctOptions;
-        ctOptions.Add("Standard"); ctOptions.Add("Warm"); ctOptions.Add("Cold"); ctOptions.Add("User Defined");
+        ctOptions.Add("Standard");
+        ctOptions.Add("Warm");
+        ctOptions.Add("Cold");
+        ctOptions.Add("User Defined");
         ctObj["Selected"] = "Standard";
         ctObj["Options"] = ctOptions;
 
@@ -2168,6 +2176,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 case tvColorTemp_USER:
                     LOGINFO("Exit : Color Temp Value: User Defined\n");
                     ctObj["Selected"] = "User Defined";
+                    break;
+
+                case tvColorTemp_SUPERCOLD:
+                    LOGINFO("Exit : Color Temp Value: Supercold\n");
+                    ctObj["Selected"] = "Supercold";
                     break;
 
                 default:
@@ -2201,6 +2214,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else if (!value.compare("User Defined")){
             ct = tvColorTemp_USER;
+        }
+        else if (!value.compare("Supercold")){
+            ct = tvColorTemp_SUPERCOLD;
         }
         else {
             returnResponse(false, getErrorString(tvERROR_INVALID_PARAM));
@@ -4309,6 +4325,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     value=tvColorTemp_COLD;
                 else if (strncmp(param.value, "User Defined", strlen(param.value))==0)
                     value=tvColorTemp_USER;
+                else if (strncmp(param.value, "Supercold", strlen(param.value))==0)
+                    value=tvColorTemp_SUPERCOLD;
                 else
                     value=tvColorTemp_STANDARD;
             }
@@ -4699,7 +4717,13 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     [tvColorTemp_STANDARD] = "Standard",
                     [tvColorTemp_WARM] = "Warm",
                     [tvColorTemp_COLD] = "Cold",
-                    [tvColorTemp_USER] = "User Defined"
+                    [tvColorTemp_USER] = "User Defined",
+                    [tvColorTemp_BOOST_STANDARD] = "Boost Standard",
+                    [tvColorTemp_BOOST_WARM] = "Boost Warm",
+                    [tvColorTemp_BOOST_COLD] = "Boost Cold",
+                    [tvColorTemp_BOOST_USER] = "Boost User Defined",
+                    [tvColorTemp_SUPERCOLD] = "Supercold",
+                    [tvColorTemp_BOOST_SUPERCOLD] = "Boost Supercold"
                 };
         toStore.clear();
         toStore+=color_temp_string[value];
