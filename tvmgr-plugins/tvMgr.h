@@ -235,6 +235,9 @@ namespace Plugin {
     void getDynamicAutoLatencyConfig();
     void BroadcastLowLatencyModeChangeEvent(bool lowLatencyMode);
     uint32_t MigrateBacklightForPerPicMode(void);
+    bool isPerSourcePQSupportEnabled(void);
+    bool CheckSourceInputToSave(int srcInput);
+    int savePictureMode( int pqmode );
     };
 
 } // Namespace Plugin.

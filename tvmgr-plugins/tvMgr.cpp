@@ -103,6 +103,7 @@ static pic_modes_t *pictureModes;
 #define TVSETTINGS_HLGMODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HLGMode"
 #define TVSETTINGS_HDR10MODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HDR10Mode"
 #define TVSETTINGS_DALS_RFC_PARAM "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.TvSettings.DynamicAutoLatency"
+#define TVSETTINGS_PER_SOURCE_PQSUPPORT "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.PerSourcePQSupport"
 
 #define STRING_DIRTY  ".Dirty."
 #define STRING_PICMODE  "PicMode."
@@ -115,6 +116,7 @@ static pic_modes_t *pictureModes;
 #define GBF_MID_POINT_DEFAULT 100
 static bool m_isDalsEnabled = false;
 static bool appUsesGlobalBackLightFactor = false;
+static bool perSourceSupport = false;
 const char* PLUGIN_IARM_BUS_NAME = "Thunder_Plugins";
 const tvPictureMode_t tvPictureMode_MAX=0xFF;
 char rfc_caller_id[RFC_BUFF_MAX]={0};
@@ -988,6 +990,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
         appUsesGlobalBackLightFactor = isBacklightUsingGlobalBacklightFactor();
 
+        perSourceSupport = isPerSourcePQSupportEnabled();
+
         SyncPQParamsToDriverCache();
 
         setDefaultAspectRatio();
@@ -1003,6 +1007,21 @@ void TVMgr::getDynamicAutoLatencyConfig()
             }
             else {
                 LOGINFO("Picture Mode initialized successfully, value: %s\n", param.value);
+
+                if( perSourceSupport )
+                {
+                    int retVal = 0;
+                    retVal = savePictureMode( GetTVPictureModeIndex(param.value));
+
+                    if( retVal != 0 )
+                    {
+                        LOGWARN("%s : SavePictureMode failed for PerSourcePQSupport : %s !!!\n",__FUNCTION__,param.value);
+                    }
+                    else
+                    {
+                        LOGINFO("%s : savePictureMode for PerSourcePQSupport Passed : %s\n",__FUNCTION__,param.value);
+                    }
+                }
             }
         }
         else
@@ -1143,6 +1162,21 @@ void TVMgr::getDynamicAutoLatencyConfig()
             else if(!strncmp(prevmode,"game",strlen(prevmode)) && strncmp(value.c_str(),"game",strlen(value.c_str())))
                  BroadcastLowLatencyModeChangeEvent(0);
 	    }
+
+            if( perSourceSupport )
+            {
+                int retVal = 0;
+                retVal = savePictureMode( GetTVPictureModeIndex(value.c_str()));
+
+                if( retVal != 0 )
+                {
+                    LOGWARN("%s : SavePictureMode failed for PerSourcePQSupport : %s !!!\n",__FUNCTION__,value.c_str());
+                }
+                else
+                {
+                    LOGINFO("%s : savePictureMode for PerSourcePQSupport Passed : %s\n",__FUNCTION__,value.c_str());
+                }
+            }
             LOGINFO("Exit : Value : %s \n",value.c_str());
             returnResponse(true, "success");
         }
@@ -4829,6 +4863,20 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 }
                 else {
                     LOGINFO("Picture Mode reset successfully, value: %s\n", param.value);
+                    if( perSourceSupport )
+                    {
+                        int retVal = 0;
+                        retVal = savePictureMode( GetTVPictureModeIndex(param.value) );
+
+                        if( retVal != 0 )
+                        {
+                            LOGWARN("%s : SavePictureMode failed for PerSourcePQSupport %s!!!\n",__FUNCTION__,param.value);
+                        }
+                        else
+                        {
+                            LOGINFO("%s : savePictureMode for PerSourcePQSupport Passed : %s\n",__FUNCTION__,param.value);
+                        }
+                    }   
                     returnResponse(true, "success");
                 }
             }
@@ -5279,6 +5327,59 @@ void TVMgr::getDynamicAutoLatencyConfig()
             returnResponse(true, "success");
         }
     }
+
+    int TVMgr::savePictureMode( int pqmode )
+    {
+        unsigned int contentFormats;
+        unsigned short numberOfFormats;
+        int ret = 0;
+
+        // Call the function to get the supported Formats
+        GetSupportedVideoFormatsODM(&contentFormats,&numberOfFormats);
+
+        for ( int i = 0; i < tvVideoHDRFormat_MAX; ++i)
+        {
+            tvVideoFormatType_t formatToStore = (tvVideoFormatType_t)ConvertVideoFormatToHDRFormatODM((tvVideoHDRFormat_t)(contentFormats & (1 << i)));
+            if(formatToStore != VIDEO_FORMAT_NONE)
+            {
+                for( int source = VIDEO_SOURCE_ANALOGUE ; source < VIDEO_SOURCE_MAX; source++ )
+                {
+                    if( CheckSourceInputToSave( source ) )
+                    {
+                        ret |= SaveSourcePictureMode((tvVideoSrcType_t)source,formatToStore,pqmode);
+                    }
+                }
+            }
+        }
+        return ret;
+    }
+
+    bool TVMgr::CheckSourceInputToSave(int srcInput)
+    {
+        return((srcInput == VIDEO_SOURCE_COMPOSITE1)||(srcInput == VIDEO_SOURCE_HDMI1)||(srcInput == VIDEO_SOURCE_HDMI2)||
+           (srcInput == VIDEO_SOURCE_HDMI3)||(srcInput == VIDEO_SOURCE_IP)||(srcInput == VIDEO_SOURCE_TUNER))?true:false;
+    }
+
+    bool TVMgr::isPerSourcePQSupportEnabled(void)
+    {
+        TR181_ParamData_t param;
+        bool ret  =false;
+        memset(&param, 0, sizeof(param));
+        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_PER_SOURCE_PQSUPPORT,&param);
+        if ( err != tr181Success ) {
+            LOGWARN("getLocalParam for %s Failed : %s\n", TVSETTINGS_PER_SOURCE_PQSUPPORT, getTR181ErrorString(err));
+        }
+        else
+      	{
+            if(!std::string(param.value).compare("true"))
+            {
+                ret = true;
+                LOGINFO("%s: PerSourcePQSupport Support : %d\n",__FUNCTION__,ret);
+            }
+        }
+        return ret;
+    }
+
 
 } //namespace WPEFramework
 
