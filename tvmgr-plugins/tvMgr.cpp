@@ -5268,30 +5268,44 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value;
-	int lowLatencyIndex = 0;
+	    int lowLatencyIndex = 0;
+        int prevLowLatencyIndex = 0;
+        int params[3]={0};
 
         value = parameters.HasLabel("LowLatencyState") ? parameters["LowLatencyState"].String() : "";
         returnIfParamNotFound(value);
 
-	lowLatencyIndex = std::stoi(value);
-        tvError_t ret = SetLowLatencyState( lowLatencyIndex );
+        lowLatencyIndex = std::stoi(value);
+        params[0]=lowLatencyIndex;
 
+        tvError_t ret = GetLowLatencyState(&prevLowLatencyIndex);
         if(ret != tvERROR_NONE) {
-            LOGWARN("Failed to set low latency\n");
+            LOGERR("Get previous low latency state failed\n");
             returnResponse(false, getErrorString(ret).c_str());
         }
-        else {
-            int params[3]={0};
-            params[0]=lowLatencyIndex;
-            int retval=UpdatePQParamsToCache("set","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
-            if(retval != 0 ) {
-                LOGWARN("Failed to Save lowlatencystate to ssm_data\n");
-                returnResponse(false, getErrorString(tvERROR_GENERAL));
-            }
 
-            LOGINFO("Exit : setLowLatencyState() succesfult to value %d\n",lowLatencyIndex);
-            returnResponse(true, "success");
+        int retval=UpdatePQParamsToCache("set","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
+        if(retval != 0 ) {
+            LOGWARN("Failed to Save lowlatencystate to ssm_data\n");
+            returnResponse(false, getErrorString(tvERROR_GENERAL));
+        }else {
+            ret = SetLowLatencyState( lowLatencyIndex );
+            if(ret != tvERROR_NONE) {
+
+                params[0]=prevLowLatencyIndex;
+                LOGERR("Failed to set low latency. Fallback to previous state %d\n", prevLowLatencyIndex);
+
+                retval=UpdatePQParamsToCache("set","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
+                if(retval != 0 ){
+                    LOGERR("Fallback to previous low latency state %d failed.\n", prevLowLatencyIndex);
+                }
+
+                returnResponse(false, getErrorString(ret).c_str());
+            }
         }
+
+        LOGINFO("Exit : setLowLatencyState() succesfult to value %d\n",lowLatencyIndex);
+        returnResponse(true, "success");
     }
 
     uint32_t TVMgr::getLowLatencyState(const JsonObject& parameters, JsonObject& response)
