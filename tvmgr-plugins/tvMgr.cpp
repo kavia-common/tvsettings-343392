@@ -508,6 +508,17 @@ int GetHLGModeIndex(const char * hlgMode)
     return mode;
 }
 
+bool isCurrentDimmingModeFixed(const char* str)
+{
+    if(str)
+        return (0 == strncmp(str, "fixed", strlen("fixed")) );
+    else
+    {
+        printf("(%s):ERROR NULL str, returning false \n", __func__);
+        return false;
+    }
+}
+
 bool isCurrentFormatSDR()
 {
     bool ret=false;
@@ -2491,7 +2502,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::string color;
         std::string ctrl;
         int value;
-        ldimStateLevel_t dimminglevel = LDIM_STATE_BOOST; // default is dimming ON (boost)
+        char dimmingMode[64] = "local";
         tvError_t ret = tvERROR_NONE;
 
         if(parameters.HasLabel("applies") && parameters.HasLabel("color") && parameters.HasLabel("ctrl") && parameters.HasLabel("value"))
@@ -2534,14 +2545,16 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     //set it to local cache
                     std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
 
-                    ret = GetLocalDimmingLevel(&dimminglevel);
+                    ret = GetTVDimmingMode(&dimmingMode[0]);
                     std::string format= std::string("sdr");
 
-                    if ( (!isCurrentFormatSDR()) &&
-                            ( (dimminglevel==1) || (dimminglevel==2) ) ){
-                        format = std::string("hdr");
-                    }else{
+                    if(tvERROR_NONE != ret){
+                        LOGWARN("%s : GetTVDimmingMode() returned error: %d\n",__FUNCTION__, ret);
+                    }
+                    else if ( (isCurrentFormatSDR()) || (true == isCurrentDimmingModeFixed(&dimmingMode[0])) ){
                         format = std::string("sdr");
+                    }else{
+                        format = std::string("hdr");
                     }
 
                     identifier += format + std::string(".wb.") + color + "." + ctrl;
@@ -2581,7 +2594,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::vector<std::string> index;
         std::string color;
         std::string ctrl;
-        ldimStateLevel_t dimminglevel = LDIM_STATE_BOOST; // default is dimming ON (boost)
+        char dimmingMode[64] = "local";
         tvError_t ret = tvERROR_NONE;
 
         if ((parameters.HasLabel("applies")) && (parameters.HasLabel("color")) && (parameters.HasLabel("ctrl")))
@@ -2619,14 +2632,16 @@ void TVMgr::getDynamicAutoLatencyConfig()
         		TR181_ParamData_t param={0};
 		        std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
 
-                ret = GetLocalDimmingLevel(&dimminglevel);
+                ret = GetTVDimmingMode(&dimmingMode[0]);
                 std::string format= std::string("sdr");
 
-                if ( (!isCurrentFormatSDR()) &&
-                        ( (dimminglevel==1) || (dimminglevel==2) ) ){
-                    format = std::string("hdr");
-                }else{
+                if(tvERROR_NONE != ret){
+                    LOGWARN("%s : GetTVDimmingMode() returned error: %d\n",__FUNCTION__, ret);
+                }
+                else if ( (isCurrentFormatSDR()) || (true == isCurrentDimmingModeFixed(&dimmingMode[0])) ){
                     format = std::string("sdr");
+                }else{
+                    format = std::string("hdr");
                 }
 
                 identifier += format + std::string(".wb.") + color + "." + ctrl;

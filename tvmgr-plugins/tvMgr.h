@@ -68,6 +68,7 @@ int GetHLGModeIndex(const char * hlgMode);
 bool isCurrentFormatSDR(void);
 static int GetCurrentPQIndex();
 static tvPictureMode_t GetTVPictureModeIndex(const char * pictureMode);
+static bool isCurrentDimmingModeFixed(const char* str);
 
 namespace WPEFramework {
 namespace Plugin {
