@@ -2568,7 +2568,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     if(tvERROR_NONE != ret){
                         LOGWARN("%s : GetTVDimmingMode() returned error: %d\n",__FUNCTION__, ret);
                     }
-                    else if ( (isCurrentFormatSDR()) || (true == isCurrentDimmingModeFixed(&dimmingMode[0])) ){
+                    else if ((isCurrentFormatSDR())){
                         format = std::string("sdr");
                     }else{
                         format = std::string("hdr");
@@ -4745,41 +4745,29 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         tvError_t ret = tvERROR_NONE;
-        string identifier=(std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("sdr")+std::string(".wb."));
+        std::vector<std::string> formats{ "sdr","hdr"};
 
-        tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
-        if ( err != tr181Success ) {
-            LOGWARN("clearLocalParam for %s Failed : %s\n",identifier.c_str(),getTR181ErrorString(err));
-            ret  = tvERROR_GENERAL;
-        }else{
-            identifier=(std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("hdr")+std::string(".wb."));
-	    if ( err != tr181Success ) {
+        for(std::string format : formats)
+        {
+            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+
+            tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
+            if ( err != tr181Success ) {
                 LOGWARN("clearLocalParam for %s Failed : %s\n",identifier.c_str(),getTR181ErrorString(err));
-                ret  = tvERROR_GENERAL;
+                ret = tvERROR_GENERAL;
+                returnResponse(false, getErrorString(ret));
             }
         }
-        if( ret == tvERROR_NONE )
+        
+        if( tvERROR_NONE != SyncWBFromLocalCache( ) )
         {
-            if( tvERROR_NONE != SyncWBFromLocalCache( ) )
-            {
-                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
-                ret  = tvERROR_GENERAL;
-            }
-            else
-                LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
-	    }
-	    else
+            LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+            ret = tvERROR_GENERAL;
             returnResponse(false, getErrorString(ret));
+        }
 
-        if(ret != tvERROR_NONE)
-        {
-            returnResponse(false, getErrorString(ret));
-        }
-        else
-        {
-            LOGINFO("Exit : Successfully reset user WB Entries \n");
-            returnResponse(true, "success");
-        }
+        LOGINFO("Exit : Successfully reset user WB Entries \n");
+        returnResponse(true, "success");
     }
 
     tvError_t TVMgr::SyncWBFromLocalCache( )
