@@ -342,7 +342,7 @@ int GetDolbyModeIndex(const char * dolbyMode)
     if(ret == tvERROR_NONE) {
         for(int count = 0;count <totalAvailable;count++ )
         {
-            if(strncmp(dolbyMode, dolbyModes[count].name, strlen(dolbyMode))==0){
+            if(strncasecmp(dolbyMode, dolbyModes[count].name, strlen(dolbyMode))==0){
                 mode = dolbyModes[count].value;
                 break;
             }
@@ -495,7 +495,7 @@ int GetHLGModeIndex(const char * hlgMode)
     if(ret == tvERROR_NONE) {
         for(int count = 0;count <totalAvailable;count++ )
         {
-            if(strncmp(hlgMode, hlgModes[count].name, strlen(hlgMode))==0){
+            if(strncasecmp(hlgMode, hlgModes[count].name, strlen(hlgMode))==0){
                 mode = hlgModes[count].value;
                 break;
             }
@@ -538,7 +538,7 @@ static tvPictureMode_t GetTVPictureModeIndex(const char * picMode)
     tvPictureMode_t retValue = tvPictureMode_MAX;
     for(;loopcount<numberModesSupported;loopcount++)
     {
-        if(0==strcmp(pictureModes[loopcount].name,picMode))
+        if(0==strncasecmp(pictureModes[loopcount].name,picMode,strlen(picMode)))
         {
             retValue = pictureModes[loopcount].value;
         }
@@ -560,7 +560,7 @@ static int GetCurrentPQIndex()
 
     for(;loopcount<numberModesSupported;loopcount++)
     {
-        if(0==strcmp(pictureModes[loopcount].name,mode))
+        if(0==strncasecmp(pictureModes[loopcount].name,mode, strlen(mode)))
         {
             retValue = pictureModes[loopcount].value;
         }
@@ -604,6 +604,24 @@ namespace Plugin {
         if(obj)obj->NotifyVideoFrameRateChange(frameRate);
     }
 
+    static std::string convertToCamelCase(std::string input)
+    {
+        if (input.empty())
+           return input;
+
+        std::transform(input.begin(), input.begin() + 1, input.begin(), ::toupper); // First letter to uppercasereturn result;
+        printf(" Converted string : %s\n", input.c_str());
+        return input;
+    }
+    static std::string convertToLowerCase(std::string input)
+    {
+        if (input.empty())
+           return input;
+
+        std::transform(input.begin(), input.end(), input.begin(), ::tolower);
+        printf(" Converted string : %s\n", input.c_str());
+        return input;
+    }
     TVMgr::TVMgr()
                : AbstractPlugin(3)
                , _skipURL(0)
@@ -1024,7 +1042,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         if ( tr181Success == err )
         {
             LOGINFO("getLocalParam for %s is %s\n", TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, param.value);
-            ret = SetTVPictureMode(param.value);
+            ret = SetTVPictureMode(convertToCamelCase(param.value).c_str());
 
             if(ret != tvERROR_NONE) {
                 LOGWARN("Picture Mode set failed: %s\n",getErrorString(ret).c_str());
@@ -1125,9 +1143,10 @@ void TVMgr::getDynamicAutoLatencyConfig()
         // tvPictureMode_t mode;
         char mode[PIC_MODE_NAME_MAX]={0};
         std::string picturemode;
-        tvError_t ret = GetTVPictureMode(mode);
-        if(ret != tvERROR_NONE) {
-            returnResponse(false, getErrorString(ret).c_str());
+
+        if(!getCurrentPictureMode(mode)) {
+            LOGWARN("Failed to get the current picture mode\n");
+            returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
         }
         else {
             std::string s;
@@ -1151,19 +1170,25 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value;
+        std::string pictureMode;
         char prevmode[PIC_MODE_NAME_MAX]={0};
-        GetTVPictureMode(prevmode);
 
-        value = parameters.HasLabel("pictureMode") ? parameters["pictureMode"].String() : "";
-        returnIfParamNotFound(value);
+        if(!getCurrentPictureMode(prevmode)){
+            LOGWARN("Failed to get the current picture mode\n");
+            returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
+        }
 
-        tvError_t ret = SetTVPictureMode(value.c_str());
+        pictureMode = parameters.HasLabel("pictureMode") ? parameters["pictureMode"].String() : "";
+        returnIfParamNotFound(pictureMode);
+        value = (convertToLowerCase(pictureMode).c_str());
+
+        tvError_t ret = SetTVPictureMode(convertToCamelCase(pictureMode).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
         }
         else {
-            tr181ErrorCode_t err = setLocalParam(rfc_caller_id, TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, value.c_str());
+            tr181ErrorCode_t err = setLocalParam(rfc_caller_id, TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM,value.c_str());
             if ( err != tr181Success ) {
                 LOGWARN("setLocalParam for %s Failed : %s\n", TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, getTR181ErrorString(err));
             }
@@ -2368,11 +2393,12 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value;
+        std::string dolbyVisionModeBuffer;
 
-        value = parameters.HasLabel("DolbyVisionMode") ? parameters["DolbyVisionMode"].String() : "";
-        returnIfParamNotFound(value);
-
-        tvError_t ret = SetTVDolbyVisionModeODM(value.c_str());
+        dolbyVisionModeBuffer = parameters.HasLabel("DolbyVisionMode") ? parameters["DolbyVisionMode"].String() : "";
+        returnIfParamNotFound(dolbyVisionModeBuffer);
+        value = (convertToLowerCase(dolbyVisionModeBuffer).c_str());
+        tvError_t ret = SetTVDolbyVisionModeODM(convertToCamelCase(dolbyVisionModeBuffer).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -2872,12 +2898,14 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value_mode;
+        std::string dimmingModebuffer;
         tvError_t ret = tvERROR_NONE;
 
-        value_mode = parameters.HasLabel("DimmingMode") ? parameters["DimmingMode"].String() : "";
-        returnIfParamNotFound(value_mode);
+        dimmingModebuffer = parameters.HasLabel("DimmingMode") ? parameters["DimmingMode"].String() : "";
+        returnIfParamNotFound(dimmingModebuffer);
+        value_mode = (convertToLowerCase(dimmingModebuffer).c_str());
 
-        ret = SetTVDimmingMode(value_mode.c_str());
+        ret = SetTVDimmingMode((convertToCamelCase(dimmingModebuffer).c_str()));
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret));
@@ -3297,13 +3325,13 @@ void TVMgr::getDynamicAutoLatencyConfig()
             else {
                 LOGINFO("getLocalParam for %s Successful\n", TVSETTINGS_DOLBYVISIONMODE_RFC_PARAM);
 
-                ret = SetTVDolbyVisionModeODM(param.value);
+                ret = SetTVDolbyVisionModeODM(convertToCamelCase(param.value).c_str());
                 if(ret != tvERROR_NONE) {
                     LOGWARN("DV Mode set failed: %s\n",getErrorString(ret).c_str());
                 }
                 else {
 
-                    LOGINFO("DV Mode initialized successfully value %s\n",param.value);
+                    LOGINFO("DV Mode initialized successfully value %s\n",convertToCamelCase(param.value).c_str());
                     //Save DolbyVisionMode to ssm_data
                     int params[3]={0};
                     params[0]=GetDolbyModeIndex(param.value);
@@ -3553,7 +3581,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
                 err = getLocalParam(rfc_caller_id, format, &param);
                 if ( tr181Success == err ) {
-                    ret=SetTVDimmingMode(param.value);
+                    ret=SetTVDimmingMode(convertToCamelCase(param.value).c_str());
                 }
 
                 if(ret == tvERROR_NONE) {
@@ -3581,7 +3609,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 }
                 tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
                 if ( err == tr181Success ) {
-                    ret=SetTVDimmingMode(param.value);
+                    ret=SetTVDimmingMode(convertToCamelCase(param.value).c_str());
                 }
                 else {
                     LOGWARN("resetBacklightDimmingMode Failed unable to fetch default value from localstore\n");
@@ -4288,11 +4316,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
     {
         unsigned short index = 0;
 
-        if(strncmp(mode,"local",strlen("local"))==0)
+        if(strncasecmp(mode,"local",strlen("local"))==0)
             index=tvDimmingMode_Local;
-        else if(strncmp(mode,"fixed",strlen("fixed"))==0)
+        else if(strncasecmp(mode,"fixed",strlen("fixed"))==0)
             index=tvDimmingMode_Fixed;
-        else if(strncmp(mode,"global",strlen("global"))==0)
+        else if(strncasecmp(mode,"global",strlen("global"))==0)
             index=tvDimmingMode_Global;
         else
             LOGWARN("Return Default Dimmingmode:%d!!!\n",index);
@@ -4896,7 +4924,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
             if ( tr181Success == err )
             {
                 LOGINFO("getLocalParam for %s is %s\n", TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, param.value);
-                tvError_t ret = SetTVPictureMode(param.value);
+                tvError_t ret = SetTVPictureMode(convertToCamelCase(param.value).c_str());
                 if(ret != tvERROR_NONE) {
                     LOGWARN("Picture Mode set failed: %s\n",getErrorString(ret).c_str());
                     returnResponse(false, getErrorString(ret).c_str());
@@ -4972,11 +5000,13 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value;
+        std::string hlgModeBuffer;
 
-        value = parameters.HasLabel("HLGMode") ? parameters["HLGMode"].String() : "";
-        returnIfParamNotFound(value);
+        hlgModeBuffer = parameters.HasLabel("HLGMode") ? parameters["HLGMode"].String() : "";
+        returnIfParamNotFound(hlgModeBuffer);
+        value = (convertToLowerCase(hlgModeBuffer).c_str());
 
-        tvError_t ret = SetTVHLGModeODM(value.c_str());
+        tvError_t ret = SetTVHLGModeODM(convertToCamelCase(hlgModeBuffer).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -5006,11 +5036,12 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value;
+        std::string hdr10ModeBuffer;
 
-        value = parameters.HasLabel("HDR10Mode") ? parameters["HDR10Mode"].String() : "";
-        returnIfParamNotFound(value);
-
-        tvError_t ret = SetTVHDR10ModeODM(value.c_str());
+        hdr10ModeBuffer = parameters.HasLabel("HDR10Mode") ? parameters["HDR10Mode"].String() : "";
+        returnIfParamNotFound(hdr10ModeBuffer);
+        value = (convertToLowerCase(hdr10ModeBuffer).c_str());
+        tvError_t ret = SetTVHDR10ModeODM(convertToCamelCase(hdr10ModeBuffer).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -5098,13 +5129,13 @@ void TVMgr::getDynamicAutoLatencyConfig()
             else {
                 LOGINFO("getLocalParam for %s Successful\n", TVSETTINGS_HDR10MODE_RFC_PARAM);
 
-                ret = SetTVHDR10ModeODM(param.value);
+                ret = SetTVHDR10ModeODM(convertToCamelCase(param.value).c_str());
                 if(ret != tvERROR_NONE) {
                     LOGWARN("DV Mode set failed: %s\n",getErrorString(ret).c_str());
                 }
                 else {
 
-                    LOGINFO("HDR10 Mode initialized successfully value %s\n",param.value);
+                    LOGINFO("HDR10 Mode initialized successfully value %s\n",convertToCamelCase(param.value).c_str());
                     //Save HDR10Mode to ssm_data
                     int params[3]={0};
                     params[0]=GetHDR10ModeIndex(param.value);
@@ -5150,7 +5181,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
             else {
                 LOGINFO("getLocalParam for %s Successful\n", TVSETTINGS_HLGMODE_RFC_PARAM);
 
-                ret = SetTVHLGModeODM(param.value);
+                ret = SetTVHLGModeODM(convertToCamelCase(param.value).c_str());
                 if(ret != tvERROR_NONE) {
                     LOGWARN("DV Mode set failed: %s\n",getErrorString(ret).c_str());
                 }
