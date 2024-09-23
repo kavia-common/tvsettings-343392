@@ -199,7 +199,7 @@ namespace Plugin {
         int stringToNumber (std::string text);
         uint32_t generateStorageIdentifier(std::string &key,const char * forParam,uint32_t contentFormat);
         uint32_t generateStorageIdentifierDirty(std::string &key,const char * forParam,uint32_t contentFormat, int pqmode);
-        uint32_t getContentFormatIndex(tvVideoHDRFormat_t formatToConvert);
+        uint32_t getContentFormatIndex(tvVideoFormatType_t formatToConvert);
         bool isSaveforAllContentFormats(void);
         tvError_t setDefaultAspectRatio(void);
         bool isBacklightUsingGlobalBacklightFactor(void);

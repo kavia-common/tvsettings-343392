@@ -40,11 +40,26 @@
 #include "rfcapi.h"
 #include <vector>
 
-#define PLUGIN_Lock(lock) pthread_mutex_lock(&lock)
+#include <stdio.h>
+#include <string.h>
+#include "Amsysfsutils.h"
+
+/* wake up source*/
+#define REMOTE_WAKEUP_SRC                (1<<2)
+#define RTC_WAKEUP_SRC                   (1<<3)
+#define BT_WAKEUP_SRC                    (1<<4)
+#define WIFI_WAKEUP_SRC                  (1<<5)
+#define POWER_KEY_WAKEUP_SRC             (1<<6)
+#define CEC_WAKEUP_SRC                   (1<<8)
+#define LAN_WAKEUP_SRC                   (1<<9)
+#define PRESENCE_DETECTION_WAKEUP_SRC    (1<<14)
+#define VOICE_WAKEUP_SRC                 (1<<15)
+
+#define PLUGIN_Lock(lock)   pthread_mutex_lock(&lock)
 #define PLUGIN_Unlock(lock) pthread_mutex_unlock(&lock)
-#define BUFFER_SIZE     (128)
-#define VIDEO_DESCRIPTION_MAX (25)
-#define VIDEO_DESCRIPTION_NAME_SIZE (25)
+#define BUFFER_SIZE                  (128)
+#define VIDEO_DESCRIPTION_MAX        (25)
+#define VIDEO_DESCRIPTION_NAME_SIZE  (25)
 
 static pthread_mutex_t tvLock = PTHREAD_MUTEX_INITIALIZER;
 static unsigned short int numberModesSupported=0;
@@ -135,6 +150,184 @@ const char *component_color[] = {
     [COLOR_MAGENTA] = "magenta",
     [COLOR_YELLOW] = "yellow"
 };
+char *GetDolbyVisionModeStringFromEnum(int value)
+{
+    switch(value)
+    {
+        case tvDolbyMode_Invalid: return "Invalid";
+        case tvDolbyMode_Dark: return "Dark";
+        case tvDolbyMode_Bright: return "Bright";
+        case tvHDR10Mode_Dark: return "Dark";
+        case tvHDR10Mode_Bright: return "Bright";
+        case tvHLGMode_Dark: return "Dark";
+        case tvHLGMode_Bright: return "Bright";
+        default: return "MAX";
+    }
+}
+
+tvError_t ReadAllModeConfigfile(const char *file, char *cpybuffer, const char *searchstring)
+{
+    tvError_t ret = tvERROR_NONE;
+    if(file == NULL || cpybuffer == NULL || searchstring == NULL)
+        return tvERROR_INVALID_PARAM;
+
+    char *pointerstart = NULL;
+    char *pointerend = NULL;
+
+    int  fd = open(file,O_RDONLY);
+    if(-1==fd)
+    {
+        printf("TV HAL:(%s): Unable to open pic mode config file %s !!!\n",__func__,file);
+        return tvERROR_INVALID_PARAM;
+    }
+
+    char data_read[EXPECTED_FILE_SIZE]={0};
+    char *strptr = NULL;
+    int read_no = 0;
+    int size_read= 0;
+    size_read = read_no = read(fd,data_read,EXPECTED_FILE_SIZE);
+    close(fd);
+    printf("Total Read %d \n",size_read);
+    while(read_no>=0)
+    {
+        data_read[read_no] = tolower(data_read[read_no]);
+        if(data_read[read_no]=='\n')
+            data_read[read_no]=' ';
+        read_no--;
+    }
+
+    if(size_read)
+    {
+        strptr = strstr(data_read, searchstring);
+        if (NULL != strptr){
+            pointerstart = strchr(strptr, ']');
+            pointerend = strchr(strptr, '[');
+            if(pointerstart != NULL){
+                if(pointerend != NULL){
+                    strncpy(cpybuffer, pointerstart+1,  (pointerend - pointerstart)-1);
+                    cpybuffer[(pointerend - pointerstart)-2] = '\0';
+                }else{
+                    strncpy(cpybuffer, pointerstart + 1, sizeof(cpybuffer) - 1);
+                    cpybuffer[sizeof(cpybuffer) - 1] = '\0';
+                }
+            }else{
+                printf("%s - %s section format is wrong\n", __func__, searchstring);
+                ret = tvERROR_INVALID_PARAM;
+            }
+        }else{
+            printf("%s - %s section is not present in the config file\n", __func__, searchstring);
+            ret = tvERROR_INVALID_PARAM;
+        }
+    }
+    return ret;
+}
+
+int GetCMSDefault(tvComponentType_t color_tunel_type) {
+    int default_val = 0;
+
+    if (COMP_LUMA == color_tunel_type) {
+        return 15;
+    }
+    if((COMP_SATURATION == color_tunel_type) || (COMP_HUE == color_tunel_type)) {
+        return 50;
+    }
+
+    return default_val;
+}
+
+int GetPanelID(char *panelId)
+{
+    if (panelId == NULL) {
+        printf("Invalid buffer provided for panel ID\n");
+        return -1;
+    }
+
+    const char *command = "/usr/bin/panelIDConfig -i";
+    FILE *fp;
+
+    // Execute the binary
+    fp = popen(command, "r");
+    if (fp == NULL) {
+        printf("Failed to execute command: %s\n", command);
+        return -1;
+    }
+
+    // Read the panel ID from the binary's output
+    if (fgets(panelId, 20, fp) != NULL) {
+        size_t len = strlen(panelId);
+        if (len > 0 && panelId[len - 1] == '\n') {
+            panelId[len - 1] = '\0';
+        }
+    } else {
+        printf("Failed to read panel ID from panelIDConfig binary\n");
+        pclose(fp);
+        return -1;
+    }
+
+    pclose(fp);
+    return 0;
+}
+
+tvError_t SetWakeupConfig(const tvWakeupSrcType_t src_type, const bool config)
+{
+    tvError_t ret = tvERROR_NONE;
+    int wakeup_src = 0, wakeup_sources =0;
+    const char SYS_POWER_WAKE_SOURCES[] = "/sys/devices/platform/aml_pm/wakeup_sources";
+
+    switch(src_type) {
+        case tvWakeupSrc_VOICE:
+            wakeup_src = VOICE_WAKEUP_SRC;
+            break;
+        case tvWakeupSrc_PRESENCE_DETECTION:
+            wakeup_src = PRESENCE_DETECTION_WAKEUP_SRC;
+            break;
+        case tvWakeupSrc_BLUETOOTH:
+            wakeup_src = BT_WAKEUP_SRC;
+            break;
+        case tvWakeupSrc_WIFI:
+        case tvWakeupSrc_LAN:
+            wakeup_src = 0x0;
+            break;
+        case tvWakeupSrc_IR:
+            wakeup_src = REMOTE_WAKEUP_SRC;
+            break;
+        case tvWakeupSrc_POWER_KEY:
+            wakeup_src = POWER_KEY_WAKEUP_SRC;
+            break;
+        case tvWakeupSrc_TIMER:
+            wakeup_src = RTC_WAKEUP_SRC;
+            break;
+        case tvWakeupSrc_CEC:
+            wakeup_src = CEC_WAKEUP_SRC;
+            break;
+        default:
+            ret = tvERROR_INVALID_PARAM;
+            break;
+    }
+
+    if (wakeup_src != 0) {
+        printf("Wakeup src for %d is %s\n", src_type, config ? "Enabled" : "Disabled");
+
+        wakeup_sources = amsysfs_get_sysfs_int(SYS_POWER_WAKE_SOURCES);
+
+        if (config) {
+            //Writing the bit corresponding to the wakeup source to Enable it
+            wakeup_sources= (wakeup_src)|(wakeup_sources);
+        } else {
+            //writing the bit to disable the wakeup source
+            wakeup_sources= (~(wakeup_src))&(wakeup_sources);
+        }
+        if(amsysfs_set_sysfs_int(SYS_POWER_WAKE_SOURCES, wakeup_sources)){
+            printf("ERROR : %s : Wakeup Configuration write Failed\n",__FUNCTION__);
+            ret = tvERROR_GENERAL;
+        }
+
+    } else {
+        printf("ERROR: Not a valid parameter");
+    }
+
+    return ret;
+}
 
 static JsonArray getSupportedVideoFormat(void)
 {
@@ -143,7 +336,7 @@ static JsonArray getSupportedVideoFormat(void)
     char buffer[EXPECTED_FILE_SIZE] = {0};
     unsigned short totalVideoFormats = 0;
 
-    ret = ReadAllModeConfigfileODM(GENERIC_MODE_CONFIG_FILE,  buffer, "videoformat");
+    ret = ReadAllModeConfigfile(GENERIC_MODE_CONFIG_FILE,  buffer, "videoformat");
     if(ret == tvERROR_NONE){
        splitstringsfrombuffer(buffer, videoDescBuffer, &totalVideoFormats);
 
@@ -206,27 +399,27 @@ static const char *getVideoFormatTypeToString(tvVideoFormatType_t format)
 }
 
 
-static const char *getVideoFormatTypeToStringODM(tvVideoHDRFormat_t format)
+static const char *getVideoFormatTypeToStringODM(tvVideoFormatType_t format)
 {
     const char *strValue = "NONE";
     switch(format) {
-        case tvVideoHDRFormat_SDR:
+        case VIDEO_FORMAT_SDR:
             printf("Video Format: SDR\n");
             strValue = "SDR";
             break;
-        case tvVideoHDRFormat_HDR10:
+        case VIDEO_FORMAT_HDR10:
             printf("Video Format: HDR10\n");
             strValue = "HDR10";
             break;
-        case tvVideoHDRFormat_HDR10PLUS:
+        case VIDEO_FORMAT_HDR10PLUS:
             printf("Video Format: HDR10PLUS\n");
             strValue = "HDR10PLUS";
             break;
-        case tvVideoHDRFormat_HLG:
+        case VIDEO_FORMAT_HLG:
             printf("Video Format: HLG\n");
             strValue = "HLG";
             break;
-        case tvVideoHDRFormat_DV:
+        case VIDEO_FORMAT_DV:
             printf("Video Format: DV\n");
             strValue = "DV";
             break;
@@ -245,7 +438,7 @@ static JsonArray getSupportedVideoResolution(void)
     char buffer[EXPECTED_FILE_SIZE] = {0};
     unsigned short totalVideoResolutions = 0;
 
-    ret = ReadAllModeConfigfileODM(GENERIC_MODE_CONFIG_FILE,  buffer, "videoresolution");
+    ret = ReadAllModeConfigfile(GENERIC_MODE_CONFIG_FILE,  buffer, "videoresolution");
     if(ret == tvERROR_NONE){
        splitstringsfrombuffer(buffer, videoDescBuffer, &totalVideoResolutions);
 
@@ -277,7 +470,7 @@ static JsonArray getSupportedVideoFrameRate(void)
     char buffer[EXPECTED_FILE_SIZE] = {0};
     unsigned short totalFrameRates = 0;
 
-    ret = ReadAllModeConfigfileODM(GENERIC_MODE_CONFIG_FILE,  buffer, "videoframerate");
+    ret = ReadAllModeConfigfile(GENERIC_MODE_CONFIG_FILE,  buffer, "videoframerate");
     if(ret == tvERROR_NONE){
        splitstringsfrombuffer(buffer, videoDescBuffer, &totalFrameRates);
 
@@ -336,27 +529,31 @@ static const char *getVideoFrameRateTypeToString(tvVideoFrameRate_t frameRate)
     return strValue;
 }
 
-int GetDolbyModeIndex(const char * dolbyMode)
+int GetDolbyModeIndex(const char *dolbyMode)
 {
     int mode = 0;
-    pic_modes_t *dolbyModes	;
+    tvDolbyMode_t dolbyModes[tvMode_Max] = { tvDolbyMode_Invalid };
+    tvDolbyMode_t *dolbyModesPtr = dolbyModes; // Pointer to statically allocated tvDolbyMode_t array
     unsigned short totalAvailable = 0;
- 
-    tvError_t ret = GetTVSupportedDolbyVisionModesODM(&dolbyModes,&totalAvailable);
+
+    // Initialize first mode value
+    dolbyModes[0] = tvDolbyMode_Dark;
+
+    tvError_t ret = GetTVSupportedDolbyVisionModes(&dolbyModesPtr, &totalAvailable);
     if(ret == tvERROR_NONE) {
-        for(int count = 0;count <totalAvailable;count++ )
-        {
-            if(strncasecmp(dolbyMode, dolbyModes[count].name, strlen(dolbyMode))==0){
-                mode = dolbyModes[count].value;
+        for(int count = 0; count < totalAvailable; count++){
+            if(strncasecmp(dolbyMode, GetDolbyVisionModeStringFromEnum(dolbyModes[count]),strlen(dolbyMode)) == 0) {
+                mode = dolbyModes[count];
+                printf("In %s: Match found, mode = %d\n", __FUNCTION__, mode);
                 break;
             }
- 
         }
     }else{
         mode = -1;
-        printf("(%s):get supported mode is failed\n", __func__);
+        printf("(%s): GetTVSupportedDolbyVisionModes failed\n", __func__);
     }
- 
+
+    printf("Exit %s: Returning mode = %d\n", __FUNCTION__, mode);
     return mode;
 }
 
@@ -448,7 +645,7 @@ void splitstringsfrombuffer(char *buffer, char *availableModes, unsigned short *
     char * tosplit = buffer;
     char *rest = NULL ;
     char *pic_modes = availableModes;
-    
+
     for(;;count++,tosplit=NULL)
     {
         token = strtok_r(tosplit," ", &rest);
@@ -458,7 +655,7 @@ void splitstringsfrombuffer(char *buffer, char *availableModes, unsigned short *
         }
         else{
             strncpy((pic_modes+(count*DIMMING_MODE_NAME_SIZE)), token,PIC_MODE_NAME_MAX);
-        }    
+        }
         printf("mode:  %s \n", (pic_modes+(count*DIMMING_MODE_NAME_SIZE)));
     }
 
@@ -468,22 +665,24 @@ void splitstringsfrombuffer(char *buffer, char *availableModes, unsigned short *
 int GetHDR10ModeIndex(const char * hdr10Mode)
 {
     int mode = 0;
-    pic_modes_t *hdr10Modes;
+    tvDolbyMode_t hdr10Modes[tvMode_Max] = { tvDolbyMode_Invalid };
+    tvDolbyMode_t *hdr10ModesPtr = hdr10Modes; // Pointer to statically allocated tvDolbyMode_t array
     unsigned short totalAvailable = 0;
 
-    tvError_t ret = GetTVSupportedHDR10ModesODM(&hdr10Modes,&totalAvailable);
-    if(ret == tvERROR_NONE) {
-        for(int count = 0;count <totalAvailable;count++ )
-        {
-            if(strncasecmp(hdr10Mode, hdr10Modes[count].name, strlen(hdr10Mode))==0){
-                mode = hdr10Modes[count].value;
+    // Initialize first mode value
+    hdr10Modes[0] = tvHDR10Mode_Dark;
+
+    tvError_t ret = GetTVSupportedDolbyVisionModes(&hdr10ModesPtr, &totalAvailable);
+    if (ret == tvERROR_NONE) {
+        for (int count = 0; count < totalAvailable; count++) {
+            if (strncasecmp(hdr10Mode, GetDolbyVisionModeStringFromEnum(hdr10Modes[count]),strlen(hdr10Mode)) == 0) {
+                mode = hdr10Modes[count];
                 break;
             }
-
         }
-    }else{
+    } else {
         mode = -1;
-        printf("(%s):get supported mode is failed\n", __func__);
+        printf("(%s): GetTVSupportedDolbyVisionModes failed\n", __func__);
     }
 
     return mode;
@@ -492,22 +691,24 @@ int GetHDR10ModeIndex(const char * hdr10Mode)
 int GetHLGModeIndex(const char * hlgMode)
 {
     int mode = 0;
-    pic_modes_t *hlgModes;
+    tvDolbyMode_t hlgModes[tvMode_Max] = { tvDolbyMode_Invalid };
+    tvDolbyMode_t *hlgModesPtr = hlgModes; // Pointer to statically allocated tvDolbyMode_t array
     unsigned short totalAvailable = 0;
 
-    tvError_t ret = GetTVSupportedHLGModesODM(&hlgModes,&totalAvailable);
-    if(ret == tvERROR_NONE) {
-        for(int count = 0;count <totalAvailable;count++ )
-        {
-            if(strncasecmp(hlgMode, hlgModes[count].name, strlen(hlgMode))==0){
-                mode = hlgModes[count].value;
+    // Initialize first mode value
+    hlgModes[0] = tvHLGMode_Dark;
+
+    tvError_t ret = GetTVSupportedDolbyVisionModes(&hlgModesPtr, &totalAvailable);
+    if (ret == tvERROR_NONE) {
+        for (int count = 0; count < totalAvailable; count++) {
+            if (strncasecmp(hlgMode, GetDolbyVisionModeStringFromEnum(hlgModes[count]),strlen(hlgMode)) == 0) {
+                mode = hlgModes[count];
                 break;
             }
-
         }
-    }else{
+    } else {
         mode = -1;
-        printf("(%s):get supported mode is failed\n", __func__);
+        printf("(%s): GetTVSupportedDolbyVisionModes failed\n", __func__);
     }
 
     return mode;
@@ -527,9 +728,10 @@ bool isCurrentDimmingModeFixed(const char* str)
 bool isCurrentFormatSDR()
 {
     bool ret=false;
-    uint32_t currentFormat = GetCurrentVideoFormatODM();
+    tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+    GetCurrentVideoFormat(&currentFormat);
 
-    if(currentFormat == tvVideoHDRFormat_NONE ||  currentFormat == tvVideoHDRFormat_SDR){
+    if(currentFormat == VIDEO_FORMAT_NONE ||  currentFormat == VIDEO_FORMAT_SDR){
         return true;
     }
 
@@ -990,13 +1192,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else{
             LOGINFO("Platform Init successful...\n");
-            ret = TvSyncCalibrationInfoODM();
-            if(ret != tvERROR_NONE) {
-                LOGERR(" SD3 <->cri_data sync failed, ret: %s \n", getErrorString(ret).c_str());
-            }
-            else {
-                LOGERR(" SD3 <->cri_data sync success, ret: %s \n", getErrorString(ret).c_str());
-            }
         }
         tvVideoFormatCallbackData callbackData = {this,tvVideoFormatChangeHandler};
         ret = RegisterVideoFormatChangeCB(&callbackData);
@@ -1188,7 +1383,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         returnIfParamNotFound(pictureMode);
         value = (convertToLowerCase(pictureMode).c_str());
 
-        tvError_t ret = SetTVPictureMode(convertToCamelCase(pictureMode).c_str());
+        tvError_t ret = SetTVPictureMode(convertToCamelCase(std::move(pictureMode)).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -1272,15 +1467,23 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
 
         //Set Old Dirty Values Set By User with new format
-        unsigned int contentFormats=0;
-        unsigned short numberOfSupportedFormats =  0;
-        GetSupportedVideoFormatsODM(&contentFormats,&numberOfSupportedFormats);
 
-        for(unsigned int fmtIdx = 0; (fmtIdx<sizeof(uint32_t) * 8 && numberOfSupportedFormats); fmtIdx++){
-            tvhdr_type_t formatToStore = (tvhdr_type_t)ConvertVideoFormatToHDRFormatODM((tvVideoHDRFormat_t)(contentFormats&(1<<fmtIdx)));
-            if(formatToStore != HDR_TYPE_NONE){
+        tvVideoFormatType_t videoFormats[VIDEO_FORMAT_MAX] = { VIDEO_FORMAT_NONE };
+        tvVideoFormatType_t *videoFormatsPtr = videoFormats; // Pointer to statically allocated tvVideoFormatType_t array
+        unsigned short numberOfSupportedFormats = 0;
+
+        // Call the function to get the supported Formats
+        tvError_t result = GetTVSupportedVideoFormats(&videoFormatsPtr, &numberOfSupportedFormats);
+        if (result != tvERROR_NONE) {
+            return result;
+        }
+
+
+        for (unsigned int fmtIdx = 0; fmtIdx < numberOfSupportedFormats; fmtIdx++) {
+            tvVideoFormatType_t formatToStore = videoFormats[fmtIdx];
+            if(formatToStore != VIDEO_FORMAT_NONE){
                 int backlight;
-                if(formatToStore == HDR_TYPE_SDR){
+                if(formatToStore == VIDEO_FORMAT_SDR){
                     if (backlightSDR == -1)
                         continue;
                     backlight = backlightSDR;
@@ -1312,8 +1515,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         PLUGIN_Lock(tvLock);
         TR181_ParamData_t param;
         string identifier;
-
-        generateStorageIdentifierDirty(identifier,"Backlight",getContentFormatIndex(GetCurrentVideoFormatODM()),GetCurrentPQIndex());
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+        generateStorageIdentifierDirty(identifier,"Backlight",getContentFormatIndex(currentFormat),GetCurrentPQIndex());
         if(identifier.empty()){
             LOGWARN("generateStorageIdentifierDirty failed\n");
         }
@@ -1322,7 +1526,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         {
             identifier.clear();
             memset(&param, 0, sizeof(param));
-            generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -1349,9 +1553,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         range["From"] = 0;
         range["To"] = 100;
         backlightObj["Range"] = range;
-
-
-        generateStorageIdentifierDirty(identifier,"Backlight",getContentFormatIndex(GetCurrentVideoFormatODM()),GetCurrentPQIndex());
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+        generateStorageIdentifierDirty(identifier,"Backlight",getContentFormatIndex(currentFormat),GetCurrentPQIndex());
         if(identifier.empty()){
             LOGWARN("generateStorageIdentifierDirty failed\n");
         }
@@ -1360,7 +1564,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         {
             identifier.clear();
             memset(&param, 0, sizeof(param));
-            generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -1536,15 +1740,16 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LOGINFO();
         PLUGIN_Lock(tvLock);
         tvError_t ret = tvERROR_NONE;
-        tvVideoHDRFormat_t videoFormat = GetCurrentVideoFormatODM();
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         response["supportedVideoFormat"] = getSupportedVideoFormat();
         if(ret != tvERROR_NONE) {
             response["currentVideoFormat"] = "NONE";
             returnResponse(false, getErrorString(ret).c_str());
         }
         else {
-            response["currentVideoFormat"] = getVideoFormatTypeToStringODM(videoFormat);
-            LOGINFO(" getVideoFormat :%d   success \n",videoFormat);
+            response["currentVideoFormat"] = getVideoFormatTypeToStringODM(currentFormat);
+            LOGINFO(" getVideoFormat :%d   success \n",currentFormat);
             returnResponse(true, "success");
         }
     }
@@ -2354,26 +2559,30 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
-        pic_modes_t *dvModes;
+
+        tvDolbyMode_t dvModes[tvMode_Max] = { tvDolbyMode_Invalid };
+        tvDolbyMode_t *dvModesPtr = dvModes; // Pointer to statically allocated tvDolbyMode_t array
         unsigned short totalAvailable = 0;
-        tvError_t ret = GetTVSupportedDolbyVisionModesODM(&dvModes,&totalAvailable);
-        if(ret != tvERROR_NONE) {
+
+        // Initialize first mode value
+        dvModes[0] = tvDolbyMode_Dark;
+
+        tvError_t ret = GetTVSupportedDolbyVisionModes(&dvModesPtr, &totalAvailable);
+        if (ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
-        }
-        else {
+        } else {
             JsonArray SupportedDVModes;
 
-            for(int count = 0;count <totalAvailable;count++ )
-            {
-                SupportedDVModes.Add(dvModes[count].name);
+            for (int count = 0; count < totalAvailable; count++) {
+                SupportedDVModes.Add(GetDolbyVisionModeStringFromEnum(dvModes[count]));
             }
 
             response["SupportedDVModes"] = SupportedDVModes;
             LOGINFO("Exit\n");
             returnResponse(true, "success");
         }
-
     }
+
     uint32_t TVMgr::getDolbyVisionMode(const JsonObject& parameters, JsonObject& response)
     {
         LOGINFO("Entry\n");
@@ -2404,7 +2613,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         dolbyVisionModeBuffer = parameters.HasLabel("DolbyVisionMode") ? parameters["DolbyVisionMode"].String() : "";
         returnIfParamNotFound(dolbyVisionModeBuffer);
         value = (convertToLowerCase(dolbyVisionModeBuffer).c_str());
-        tvError_t ret = SetTVDolbyVisionModeODM(convertToCamelCase(dolbyVisionModeBuffer).c_str());
+        tvDolbyMode_t dvToSet = static_cast<tvDolbyMode_t>(GetDolbyModeIndex(convertToCamelCase(std::move(dolbyVisionModeBuffer)).c_str()));
+        tvError_t ret = SetTVDolbyVisionMode(dvToSet);
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -2923,7 +3133,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         returnIfParamNotFound(dimmingModebuffer);
         value_mode = (convertToLowerCase(dimmingModebuffer).c_str());
 
-        ret = SetTVDimmingMode((convertToCamelCase(dimmingModebuffer).c_str()));
+        ret = SetTVDimmingMode((convertToCamelCase(std::move(dimmingModebuffer)).c_str()));
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret));
@@ -2978,7 +3188,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         TR181_ParamData_t param;
         char format[BUFFER_SIZE]={0};
         string identifier;
-
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         memset(&param, 0, sizeof(param));
 
         if(appUsesGlobalBackLightFactor)
@@ -2988,30 +3199,29 @@ void TVMgr::getDynamicAutoLatencyConfig()
             if (err!= tr181Success) {
                 returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
             }
-	    }
-        else 
+        }
+        else
         {
-            generateStorageIdentifierDirty(identifier,"DimmingMode",getContentFormatIndex(GetCurrentVideoFormatODM()),GetCurrentPQIndex());
+            generateStorageIdentifierDirty(identifier,"DimmingMode",getContentFormatIndex(currentFormat),GetCurrentPQIndex());
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifierDirty failed\n");
             }
             tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
 
-	    if (err!= tr181Success) 
+            if (err!= tr181Success)
             {
                 identifier.clear();
                 memset(&param, 0, sizeof(param));
-                generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(GetCurrentVideoFormatODM()));
+                generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(currentFormat));
                 if(identifier.empty()){
                     LOGWARN("generateStorageIdentifier failed\n");
                 }
-		err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+                err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
                 if (err!= tr181Success) {
                     returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
                 }
-	    }
-        }                
-            
+            }
+        }
         std::string s;
         s+=param.value;
         response["DimmingMode"] = s;
@@ -3024,18 +3234,20 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
-        char *DimmingModes;
+        tvDimmingMode_t DimmingModes[tvDimmingMode_MAX] = { tvDimmingMode_Fixed };
+        tvDimmingMode_t *DimmingModesPtr = DimmingModes; // Pointer to statically allocated tvDimmingMode_t array
         unsigned short totalAvailable = 0;
-        tvError_t ret = GetTVSupportedDimmingModesODM(&DimmingModes,&totalAvailable);
+        tvError_t ret = GetTVSupportedDimmingModes(&DimmingModesPtr,&totalAvailable);
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret));
         }
         else {
             JsonArray SupportedDimmingModes;
-
+            std::string toStore;
             for(int count = 0;count <totalAvailable;count++ )
             {
-                SupportedDimmingModes.Add(DimmingModes+(count*DIMMING_MODE_NAME_SIZE));
+                GetDimmingModeStringFromEnum(DimmingModes[count], toStore);
+                SupportedDimmingModes.Add(toStore);
             }
 
             response["SupportedDimmingModes"] = SupportedDimmingModes;
@@ -3044,6 +3256,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
 
     }
+
 
     uint32_t TVMgr::resetBrightness(const JsonObject& parameters, JsonObject& response)
     {
@@ -3054,6 +3267,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         string identifier;
         int brightness=0;
         int params[3]={0};
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
 
         int retval=UpdatePQParamsToCache("reset","brightness","Brightness",PQ_PARAM_BRIGHTNESS,params);
         if(retval != 0 ) {
@@ -3062,7 +3277,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else
         {
-            generateStorageIdentifier(identifier,"Brightness",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Brightness",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -3096,7 +3311,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         string identifier;
         int sharpness=0;
         int params[3]={0};
-
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         memset(&param, 0, sizeof(param));
 
         int retval=UpdatePQParamsToCache("reset","sharpness","Sharpness",PQ_PARAM_SHARPNESS,params);
@@ -3106,7 +3322,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else
         {
-            generateStorageIdentifier(identifier,"Sharpness",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Sharpness",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -3142,6 +3358,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         int saturation=0;
         int params[3]={0};
 
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         memset(&param, 0, sizeof(param));
 
         int retval=UpdatePQParamsToCache("reset","saturation","Saturation",PQ_PARAM_SATURATION,params);
@@ -3151,7 +3369,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else
         {
-            generateStorageIdentifier(identifier,"Saturation",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Saturation",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -3187,6 +3405,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         int hue=0;
         int params[3]={0};
 
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         memset(&param, 0, sizeof(param));
 
         int retval=UpdatePQParamsToCache("reset","hue","Hue",PQ_PARAM_HUE,params);
@@ -3196,7 +3416,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else
         {
-            generateStorageIdentifier(identifier,"Hue",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Hue",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -3229,6 +3449,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         tvError_t ret = tvERROR_NONE;
         int backlight=0;
 
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+
         /* non backlight factor path */
         {
             TR181_ParamData_t param;
@@ -3247,7 +3470,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 /* this default is same for the GBF path and non GBF path so
                  * no need to read separately for GBF path
                  */
-                generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(GetCurrentVideoFormatODM()));
+                generateStorageIdentifier(identifier,"Backlight",getContentFormatIndex(currentFormat));
                 if(identifier.empty()){
                     LOGWARN("generateStorageIdentifier failed\n");
                 }
@@ -3284,6 +3507,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         int colortemp=0;
         int params[3]={0};
 
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+
         memset(&param, 0, sizeof(param));
 
         int retval=UpdatePQParamsToCache("reset","colortemp","ColorTemp",PQ_PARAM_COLOR_TEMPERATURE,params);
@@ -3293,7 +3519,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else
         {
-            generateStorageIdentifier(identifier,"ColorTemp",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"ColorTemp",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -3342,8 +3568,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
             }
             else {
                 LOGINFO("getLocalParam for %s Successful\n", TVSETTINGS_DOLBYVISIONMODE_RFC_PARAM);
-
-                ret = SetTVDolbyVisionModeODM(convertToCamelCase(param.value).c_str());
+                tvDolbyMode_t dvToSet = static_cast<tvDolbyMode_t>(GetDolbyModeIndex(convertToCamelCase(param.value).c_str()));
+                ret = SetTVDolbyVisionMode(dvToSet);
                 if(ret != tvERROR_NONE) {
                     LOGWARN("DV Mode set failed: %s\n",getErrorString(ret).c_str());
                 }
@@ -3443,7 +3669,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
         string identifier;
         int contrast=0;
         int params[3]={0};
-
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         memset(&param, 0, sizeof(param));
 
         int retval=UpdatePQParamsToCache("reset","contrast","Contrast",PQ_PARAM_CONTRAST,params);
@@ -3453,7 +3680,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         else
         {
-            generateStorageIdentifier(identifier,"Contrast",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"Contrast",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -3479,30 +3706,30 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
     }
 
-    uint32_t TVMgr::getContentFormatIndex(tvVideoHDRFormat_t formatToConvert)
+    uint32_t TVMgr::getContentFormatIndex(tvVideoFormatType_t formatToConvert)
     {
         /* default to SDR always*/
         tvContentFormatType_t ret = tvContentFormatType_NONE;
         switch(formatToConvert)
         {
-            case tvVideoHDRFormat_HLG:
+            case VIDEO_FORMAT_HLG:
                 ret = tvContentFormatType_HLG;
                 break;
 
-            case tvVideoHDRFormat_HDR10:
+            case VIDEO_FORMAT_HDR10:
                 ret = tvContentFormatType_HDR10;
                 break;
 
-            case tvVideoHDRFormat_HDR10PLUS:
+            case VIDEO_FORMAT_HDR10PLUS:
                 ret =  tvContentFormatType_HDR10PLUS;
                 break;
 
-            case tvVideoHDRFormat_DV:
+            case VIDEO_FORMAT_DV:
                 ret = tvContentFormatType_DOVI;
                 break;
 
-            case tvVideoHDRFormat_SDR:
-            case tvVideoHDRFormat_NONE:
+            case VIDEO_FORMAT_SDR:
+            case VIDEO_FORMAT_NONE:
             default:
                 ret  = tvContentFormatType_SDR;
                 break;
@@ -3565,7 +3792,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         TR181_ParamData_t param;
         tr181ErrorCode_t err;
         string identifier;
-	int params[3]={0};
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+        int params[3]={0};
 
         if( appUsesGlobalBackLightFactor )
         {
@@ -3621,7 +3850,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
             }
             else
             {
-                generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(GetCurrentVideoFormatODM()));
+                generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(currentFormat));
                 if(identifier.empty()){
                     LOGWARN("generateStorageIdentifier failed\n");
                 }
@@ -3928,6 +4157,8 @@ void TVMgr::getDynamicAutoLatencyConfig()
             std::vector<int> &sources,std::vector<int> &picturemodes, std::vector<int> &formats)
     {
         int ret  = -1;
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
         //get the sources
         switch(sourceConfig)
         {
@@ -3973,35 +4204,44 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
             if(!ret)
             {
-                unsigned int contentFormats=0;
-                unsigned short numberOfSupportedFormats =  0;
-                GetSupportedVideoFormatsODM(&contentFormats,&numberOfSupportedFormats);
-                //get the formats
+                tvVideoFormatType_t videoFormats[VIDEO_FORMAT_MAX] = { VIDEO_FORMAT_NONE };
+                tvVideoFormatType_t *videoFormatsPtr = videoFormats; // Pointer to statically allocated tvVideoFormatType_t array
+                unsigned short numberOfSupportedFormats = 0;
+
+                // Call the function to get the supported Formats
+                tvError_t result = GetTVSupportedVideoFormats(&videoFormatsPtr, &numberOfSupportedFormats);
+                if (result != tvERROR_NONE) {
+                    return result;
+                }
+
                 switch(formatConfig)
                 {
                     case CONTENT_FORMAT_SAVE_FOR_ALL:
                     case CONTENT_FORMAT_SAVE_FOR_NON_DV:
                         {
-                            unsigned int lcount=0;
-                            for(;(lcount<sizeof(uint32_t)*8 && numberOfSupportedFormats);lcount++)
+                            for (unsigned int i = 0; i < numberOfSupportedFormats; ++i)
                             {
-                                tvhdr_type_t formatToStore = (tvhdr_type_t)ConvertVideoFormatToHDRFormatODM((tvVideoHDRFormat_t)(contentFormats&(1<<lcount)));
-                                if(formatToStore!= HDR_TYPE_NONE)
-                                {
-                                    numberOfSupportedFormats--;
-                                    if((formatConfig==CONTENT_FORMAT_SAVE_FOR_NON_DV) && (formatToStore == HDR_TYPE_DOVI))
+                                tvVideoFormatType_t formatToStore = videoFormats[i];
+
+                                if (formatToStore != VIDEO_FORMAT_NONE) {
+                                    if ((formatConfig == CONTENT_FORMAT_SAVE_FOR_NON_DV) && (formatToStore == VIDEO_FORMAT_DV)) {
                                         continue;
+                                    }
                                     formats.push_back(formatToStore);
                                 }
                             }
                         }
                         break;
                     case CONTENT_FORMAT_SAVE_FOR_CURRENT:
-                        if( HDR_TYPE_NONE == ConvertVideoFormatToHDRFormatODM(GetCurrentVideoFormatODM()))
-                            formats.push_back(HDR_TYPE_SDR);//Save  To SDR if format is HDR_TYPE_NONE
-                        else
-                            formats.push_back(ConvertVideoFormatToHDRFormatODM(GetCurrentVideoFormatODM()));
-                        break;
+                        {
+                            tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+                            GetCurrentVideoFormat(&currentFormat);
+                            if( VIDEO_FORMAT_NONE == currentFormat)
+                                formats.push_back(VIDEO_FORMAT_SDR);//Save  To SDR if format is HDR_TYPE_NONE
+                            else
+                                formats.push_back(currentFormat);
+                            break;
+                        }
 
                     case CONTENT_FORMAT_SAVE_FOR_GROUPED:
                         if( isCurrentFormatSDR() )
@@ -4034,7 +4274,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
                         ret=-1;
                         break;
                 }
-
             }
         }
         return ret;
@@ -4124,7 +4363,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
                                 case PQ_PARAM_COLOR_TEMPERATURE:
                                     ret |= SaveColorTemperature(source, mode,format,(tvColorTemp_t)params[0]);
                                     break;
-				case PQ_PARAM_LOWLATENCY_STATE:
+                                case PQ_PARAM_LOWLATENCY_STATE:
                                     ret |= SaveLowLatencyState(source, mode,format,params[0]);
                                     break;
                                 case PQ_PARAM_DIMMINGMODE:
@@ -4227,7 +4466,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         err = SetCMSState(false);
         if(err == tvERROR_NONE)
         {
-	    int params[3]={0};
+            int params[3]={0};
             params[0]=COMP_NONE;
             params[1]=tvDataColor_NONE;
             ret=UpdatePQParamsToCache("reset","compsat","cms.enable",PQ_PARAM_CMS,params);
@@ -4395,7 +4634,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         string key;
         tr181ErrorCode_t err;
 
-        format=ConvertHDRFormatToContentFormatODM((tvhdr_type_t)format);
+        format=getContentFormatIndex((tvVideoFormatType_t)format);
         key.clear();
         generateStorageIdentifierDirty(key,forParam,format,pqmode);
 
@@ -4590,7 +4829,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         if(access(TVSETTINGS_OVERRIDE_PATH, F_OK) == 0){
             PQFileName = std::string(TVSETTINGS_RFC_CALLERID_OVERRIDE);
         }else{
-            int val=GetPanelIDODM(panelId);
+            int val=GetPanelID(panelId);
             if(val==0)
             {
                 LOGINFO("%s : panel id read is : %s\n",__FUNCTION__,panelId);
@@ -4621,7 +4860,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         tvError_t ret = tvERROR_NONE;
         std::string key;
 
-        format=ConvertHDRFormatToContentFormatODM((tvhdr_type_t)format);
+        format=getContentFormatIndex((tvVideoFormatType_t)format);
         key.clear();
         generateStorageIdentifierDirty(key,forParam,format,pqmode);
         if(key.empty())
@@ -5137,7 +5376,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         returnIfParamNotFound(hlgModeBuffer);
         value = (convertToLowerCase(hlgModeBuffer).c_str());
 
-        tvError_t ret = SetTVHLGModeODM(convertToCamelCase(hlgModeBuffer).c_str());
+        tvError_t ret = SetTVHLGModeODM(convertToCamelCase(std::move(hlgModeBuffer)).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -5172,7 +5411,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         hdr10ModeBuffer = parameters.HasLabel("HDR10Mode") ? parameters["HDR10Mode"].String() : "";
         returnIfParamNotFound(hdr10ModeBuffer);
         value = (convertToLowerCase(hdr10ModeBuffer).c_str());
-        tvError_t ret = SetTVHDR10ModeODM(convertToCamelCase(hdr10ModeBuffer).c_str());
+        tvError_t ret = SetTVHDR10ModeODM(convertToCamelCase(std::move(hdr10ModeBuffer)).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -5347,25 +5586,28 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
-        pic_modes_t *hlgModes;
+
+        tvDolbyMode_t hlgModes[tvMode_Max] = { tvDolbyMode_Invalid };
+        tvDolbyMode_t *hlgModesPtr = hlgModes; // Pointer to statically allocated tvDolbyMode_t array
         unsigned short totalAvailable = 0;
-        tvError_t ret = GetTVSupportedHLGModesODM(&hlgModes,&totalAvailable);
-        if(ret != tvERROR_NONE) {
+
+        // Initialize first mode value
+        hlgModes[0] = tvHLGMode_Dark;
+
+        tvError_t ret = GetTVSupportedDolbyVisionModes(&hlgModesPtr, &totalAvailable);
+        if (ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
-        }
-        else {
+        } else {
             JsonArray SupportedHLGModes;
 
-            for(int count = 0;count <totalAvailable;count++ )
-            {
-                SupportedHLGModes.Add(hlgModes[count].name);
+            for (int count = 0; count < totalAvailable; count++) {
+                SupportedHLGModes.Add(GetDolbyVisionModeStringFromEnum(hlgModes[count]));
             }
 
             response["SupportedHLGModes"] = SupportedHLGModes;
             LOGINFO("Exit\n");
             returnResponse(true, "success");
         }
-
     }
 
     uint32_t TVMgr::getSupportedHDR10Modes(const JsonObject& parameters, JsonObject& response)
@@ -5373,29 +5615,32 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
-        pic_modes_t *hdr10Modes;
+
+        tvDolbyMode_t hdr10Modes[tvMode_Max] = { tvDolbyMode_Invalid };
+        tvDolbyMode_t *hdr10ModesPtr = hdr10Modes; // Pointer to statically allocated tvDolbyMode_t array
         unsigned short totalAvailable = 0;
-        tvError_t ret = GetTVSupportedHDR10ModesODM(&hdr10Modes,&totalAvailable);
-        if(ret != tvERROR_NONE) {
+
+        // Initialize first mode value
+        hdr10Modes[0] = tvHDR10Mode_Dark;
+
+        tvError_t ret = GetTVSupportedDolbyVisionModes(&hdr10ModesPtr, &totalAvailable);
+        if (ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
-        }
-        else {
+        } else {
             JsonArray SupportedHDR10Modes;
 
-            for(int count = 0;count <totalAvailable;count++ )
-            {
-                SupportedHDR10Modes.Add(hdr10Modes[count].name);
+            for (int count = 0; count < totalAvailable; count++) {
+                SupportedHDR10Modes.Add(GetDolbyVisionModeStringFromEnum(hdr10Modes[count]));
             }
 
             response["SupportedHDR10Modes"] = SupportedHDR10Modes;
             LOGINFO("Exit\n");
             returnResponse(true, "success");
         }
-
     }
 
     uint32_t TVMgr::setBacklightFade(const JsonObject& parameters, JsonObject& response)
-    { 
+    {
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string from,to,duration;
@@ -5507,18 +5752,19 @@ void TVMgr::getDynamicAutoLatencyConfig()
         PLUGIN_Lock(tvLock);
         tvError_t ret = tvERROR_NONE;
         int lowlatencystate = 0;
-	TR181_ParamData_t param={0};
+        TR181_ParamData_t param={0};
         string identifier;
         int params[3]={0};
-
-	int retval=UpdatePQParamsToCache("reset","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+        int retval=UpdatePQParamsToCache("reset","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
         if(retval != 0 ) {
             LOGWARN("Failed to reset LowLatency\n");
             ret = tvERROR_GENERAL;
         }
         else
         {
-            generateStorageIdentifier(identifier,"LowLatencyState",getContentFormatIndex(GetCurrentVideoFormatODM()));
+            generateStorageIdentifier(identifier,"LowLatencyState",getContentFormatIndex(currentFormat));
             if(identifier.empty()){
                 LOGWARN("generateStorageIdentifier failed\n");
             }
@@ -5546,16 +5792,20 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
     int TVMgr::savePictureMode( int pqmode )
     {
-        unsigned int contentFormats;
-        unsigned short numberOfFormats;
         int ret = 0;
+        tvVideoFormatType_t videoFormats[VIDEO_FORMAT_MAX] = { VIDEO_FORMAT_NONE };
+        tvVideoFormatType_t *videoFormatsPtr = videoFormats; // Pointer to statically allocated tvVideoFormatType_t array
+        unsigned short numberOfFormats = 0;
 
         // Call the function to get the supported Formats
-        GetSupportedVideoFormatsODM(&contentFormats,&numberOfFormats);
+        tvError_t result = GetTVSupportedVideoFormats(&videoFormatsPtr, &numberOfFormats);
+        if (result != tvERROR_NONE) {
+            return result;
+        }
 
-        for ( int i = 0; i < tvVideoHDRFormat_MAX; ++i)
+        for (unsigned int i = 0; i < numberOfFormats; ++i)
         {
-            tvVideoFormatType_t formatToStore = (tvVideoFormatType_t)ConvertVideoFormatToHDRFormatODM((tvVideoHDRFormat_t)(contentFormats & (1 << i)));
+            tvVideoFormatType_t formatToStore = videoFormats[i];
             if(formatToStore != VIDEO_FORMAT_NONE)
             {
                 for( int source = VIDEO_SOURCE_ANALOGUE ; source < VIDEO_SOURCE_MAX; source++ )
