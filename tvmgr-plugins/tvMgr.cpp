@@ -101,6 +101,7 @@ static pic_modes_t *pictureModes;
 #define TVSETTINGS_RESET_FOR_ALL_CONTENT_FORMAT_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.PQResetAcrossFormats"
 #define TVSETTINGS_BACKLIGHT_CONTROL_USE_GBF_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.UseGBFForBacklightControl"
 #define TVSETTINGS_LOCAL_DIMMING_LEVEL_SUPPORT_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HasLocalDimmingLevelSupport"
+#define TVSETTINGS_CONTEXT_WB_SUPPORT   "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.ContextWBSupport"
 #define TVSETTINGS_WB_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.WB"
 #define TVSETTINGS_HLGMODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HLGMode"
 #define TVSETTINGS_HDR10MODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HDR10Mode"
@@ -119,6 +120,7 @@ static pic_modes_t *pictureModes;
 static bool m_isDalsEnabled = false;
 static bool appUsesGlobalBackLightFactor = false;
 static bool appHasLocalDimmingLevelSupport = false;
+static bool appUsesContextWBSupport = false;
 static bool perSourceSupport = false;
 const char* PLUGIN_IARM_BUS_NAME = "Thunder_Plugins";
 const tvPictureMode_t tvPictureMode_MAX=0xFF;
@@ -1035,6 +1037,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         appUsesGlobalBackLightFactor = isBacklightUsingGlobalBacklightFactor();
         appHasLocalDimmingLevelSupport = isLocalDimmingLevelSupported();
 
+        appUsesContextWBSupport = isContextWBSupportEnabled();
         perSourceSupport = isPerSourcePQSupportEnabled();
 
         SyncPQParamsToDriverCache();
@@ -2548,7 +2551,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::string color;
         std::string ctrl;
         int value;
-        char dimmingMode[64] = "local";
         tvError_t ret = tvERROR_NONE;
 
         if(parameters.HasLabel("applies") && parameters.HasLabel("color") && parameters.HasLabel("ctrl") && parameters.HasLabel("value"))
@@ -2590,29 +2592,39 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 } else {
                     //set it to local cache
                     std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
+                    if( appUsesContextWBSupport)
+                    {
+                        std::string format= std::string("sdr");
+                        if ((isCurrentFormatSDR())){
+                            format = std::string("sdr");
+                        }else {
+                            format = std::string("hdr");
+                        }
 
-                    ret = GetTVDimmingMode(&dimmingMode[0]);
-                    std::string format= std::string("sdr");
-
-                    if(tvERROR_NONE != ret){
-                        LOGWARN("%s : GetTVDimmingMode() returned error: %d\n",__FUNCTION__, ret);
+                        identifier += format + std::string(".wb.") + color + "." + ctrl;
+                        tr181ErrorCode_t err = setLocalParam(rfc_caller_id, identifier.c_str(), val.c_str());
+                        if ( err != tr181Success ) {
+                            LOGWARN("setLocalParam for %s Failed : %s\n", identifier.c_str(), getTR181ErrorString(err));
+                        }
+                        else {
+                            LOGINFO("setLocalParam for %s Successful, Value: %d\n", identifier.c_str(), value);
+                        }
+                        LOGINFO("setWBCtrl success");
+                        returnResponse(true, "success");
                     }
-                    else if ((isCurrentFormatSDR())){
-                        format = std::string("sdr");
-                    }else{
-                        format = std::string("hdr");
+                    else
+                    {
+                        identifier += std::string("wb.") + color + "." + ctrl;
+                        tr181ErrorCode_t err = setLocalParam(rfc_caller_id, identifier.c_str(), val.c_str());
+                        if ( err != tr181Success ) {
+                            LOGWARN("setLocalParam for %s Failed : %s\n", identifier.c_str(), getTR181ErrorString(err));
+                        }
+                        else {
+                            LOGINFO("setLocalParam for %s Successful, Value: %d\n", identifier.c_str(), value);
+                        }
+                        LOGINFO("setWBCtrl success");
+                        returnResponse(true, "success");
                     }
-
-                    identifier += format + std::string(".wb.") + color + "." + ctrl;
-                    tr181ErrorCode_t err = setLocalParam(rfc_caller_id, identifier.c_str(), val.c_str());
-                    if ( err != tr181Success ) {
-                        LOGWARN("setLocalParam for %s Failed : %s\n", identifier.c_str(), getTR181ErrorString(err));
-                    }
-                    else {
-                        LOGINFO("setLocalParam for %s Successful, Value: %d\n", identifier.c_str(), value);
-                    }
-                    LOGINFO("setWBCtrl success");
-                    returnResponse(true, "success");
                 }
             } else {
                 returnResponse(false, "color temp or input not available");
@@ -2678,19 +2690,22 @@ void TVMgr::getDynamicAutoLatencyConfig()
         		TR181_ParamData_t param={0};
 		        std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
 
-                ret = GetTVDimmingMode(&dimmingMode[0]);
-                std::string format= std::string("sdr");
+                if( appUsesContextWBSupport )
+                {
+                    std::string format= std::string("sdr");
 
-                if(tvERROR_NONE != ret){
-                    LOGWARN("%s : GetTVDimmingMode() returned error: %d\n",__FUNCTION__, ret);
-                }
-                else if ( (isCurrentFormatSDR()) || (true == isCurrentDimmingModeFixed(&dimmingMode[0])) ){
-                    format = std::string("sdr");
-                }else{
-                    format = std::string("hdr");
-                }
+                    if ( isCurrentFormatSDR() ) {
+                        format = std::string("sdr");
+                    }else{
+                        format = std::string("hdr");
+                    }
 
-                identifier += format + std::string(".wb.") + color + "." + ctrl;
+                    identifier += format + std::string(".wb.") + color + "." + ctrl;
+                }
+                else
+                {
+                    identifier += std::string("wb.") + color + "." + ctrl;
+                }
 
                 tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
                 if ( tr181Success == err )
@@ -3865,6 +3880,28 @@ void TVMgr::getDynamicAutoLatencyConfig()
         return ret;
     }
 
+    bool TVMgr::isContextWBSupportEnabled(void)
+    {
+        TR181_ParamData_t param;
+        bool ret  =false;
+
+        memset(&param, 0, sizeof(param));
+
+        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_CONTEXT_WB_SUPPORT,&param);
+        if ( err != tr181Success )
+        {
+            LOGWARN("getLocalParam for %s Failed : %s\n", TVSETTINGS_CONTEXT_WB_SUPPORT, getTR181ErrorString(err));
+        }
+        else
+        {
+            if(!std::string(param.value).compare("true"))
+            {
+                ret = true;
+            }
+        }
+        return ret;
+    }
+
     int TVMgr::ReadConifgEntryValues(const char* action, const char *param,unsigned int &forSource,unsigned int  &forFormat,unsigned int &forPicMode )
     {
         int ret = 0;
@@ -4799,9 +4836,30 @@ void TVMgr::getDynamicAutoLatencyConfig()
         tvError_t ret = tvERROR_NONE;
         std::vector<std::string> formats{ "sdr","hdr"};
 
-        for(std::string format : formats)
+        if( appUsesContextWBSupport )
         {
-            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+            for(std::string format : formats)
+            {
+                std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+
+                tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
+                if ( err != tr181Success ) {
+                    LOGWARN("clearLocalParam for %s Failed : %s\n",identifier.c_str(),getTR181ErrorString(err));
+                    ret = tvERROR_GENERAL;
+                    returnResponse(false, getErrorString(ret));
+                }
+            }
+
+            if( tvERROR_NONE != SyncContextWBFromLocalCache( ) )
+            {
+                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+                ret = tvERROR_GENERAL;
+                returnResponse(false, getErrorString(ret));
+            }
+        }
+        else
+        {
+            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("wb.");
 
             tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
             if ( err != tr181Success ) {
@@ -4809,20 +4867,21 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 ret = tvERROR_GENERAL;
                 returnResponse(false, getErrorString(ret));
             }
-        }
-        
-        if( tvERROR_NONE != SyncWBFromLocalCache( ) )
-        {
-            LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
-            ret = tvERROR_GENERAL;
-            returnResponse(false, getErrorString(ret));
+
+            if( tvERROR_NONE != SyncWBFromLocalCache( ) )
+            {
+                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+                ret = tvERROR_GENERAL;
+                returnResponse(false, getErrorString(ret));
+            }
+
         }
 
         LOGINFO("Exit : Successfully reset user WB Entries \n");
         returnResponse(true, "success");
     }
 
-    tvError_t TVMgr::SyncWBFromLocalCache( )
+    tvError_t TVMgr::SyncContextWBFromLocalCache( )
     {
         TR181_ParamData_t param={0};
         tvError_t ret = tvERROR_NONE;
@@ -4858,6 +4917,44 @@ void TVMgr::getDynamicAutoLatencyConfig()
                         LOGINFO("%s  Failed trying dirty\n",identifier.c_str());
                         ret = tvERROR_GENERAL;
                     }
+                }
+            }
+        }
+        return ret;
+    }
+
+    tvError_t TVMgr::SyncWBFromLocalCache( )
+    {
+        TR181_ParamData_t param={0};
+        tvError_t ret = tvERROR_NONE;
+        std::vector<std::string> allCtrls{ "gain", "offset"};
+        std::vector<std::string> allColors{ "red", "green","blue"};
+
+        LOGINFO("Entry");
+        for(std::string color : allColors)
+        {
+            for(std::string ctrl : allCtrls)
+            {
+                string identifier=std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("wb.");
+                int value =0;
+                tr181ErrorCode_t err;
+                identifier+=color+"."+ctrl;
+                err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+                if ( tr181Success == err )
+                {
+                    value = std::stoi(param.value);
+                    LOGINFO("%s  : %d\n",identifier.c_str(),value);
+                    tvRGBType_t rgbType = GetWBRgbType(color.c_str(),ctrl.c_str());
+                    ret  = SaveColorTemperatureUser(rgbType,value,0);
+                    if(tvERROR_NONE!= ret)
+                        LOGWARN("WB Entry for %s.%s fail to save to driver\n",color.c_str(),ctrl.c_str());
+                    else
+                        LOGINFO("WB Entry for %s.%s=%d saved to driver\n",color.c_str(),ctrl.c_str(),value);
+                    }
+                else
+                {
+                    LOGINFO("%s  Failed trying dirty\n",identifier.c_str());
+                    ret = tvERROR_GENERAL;
                 }
             }
         }
@@ -4920,14 +5017,24 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
     void TVMgr::SyncWBparams(void)
     {
+        if( appUsesContextWBSupport )
+        {
+            if ( tvERROR_NONE != CheckWBMigration( ) )
+                LOGWARN("%s: Migration Failed \n",__FUNCTION__);
 
-        if ( tvERROR_NONE != CheckWBMigration( ) )
-            LOGWARN("%s: Migration Failed \n",__FUNCTION__);
-
-        if( tvERROR_NONE != SyncWBFromLocalCache( ) )
-            LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+            if( tvERROR_NONE != SyncContextWBFromLocalCache( ) )
+                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+            else
+                LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
+        }
         else
-            LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
+        {
+            if( tvERROR_NONE != SyncWBFromLocalCache( ) )
+                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+            else
+                LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
+
+        }
     }
 
     uint32_t TVMgr::resetPictureMode(const JsonObject& parameters, JsonObject& response)

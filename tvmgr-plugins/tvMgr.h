@@ -204,6 +204,7 @@ namespace Plugin {
         tvError_t setDefaultAspectRatio(void);
         bool isBacklightUsingGlobalBacklightFactor(void);
         bool isLocalDimmingLevelSupported(void);
+	bool isContextWBSupportEnabled(void);
         tvError_t FillGlobalBacklightStructure(int backlight);
 	int UpdatePQParamsToCache(const char *action,const char *pqParamName ,const char *tr181ParamName,tvPQParameterIndex_t pqParamIndex,int params[]);
 	int GetTheSaveConfigMap(tvSaveFormatsConfig_t formatConfig, tvSavePicModesConfig_t picmodeConfig, tvSourceSaveConfig_t sourceConfig, std::vector<int> &sources,std::vector<int> &picturemodes, std::vector<int> &formats);
@@ -222,6 +223,7 @@ namespace Plugin {
     void GetColorTempStringFromEnum(int value, std::string &toStore);
     void SyncWBparams(void);
     tvError_t  SyncWBFromLocalCache( );
+    tvError_t  SyncContextWBFromLocalCache( );
     tvError_t CheckWBMigration();
     int GetHDR10ParamToSync(int& value,int mode);
     int GetHLGParamToSync(int& value,int mode);
