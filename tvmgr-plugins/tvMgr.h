@@ -203,6 +203,7 @@ namespace Plugin {
         bool isSaveforAllContentFormats(void);
         tvError_t setDefaultAspectRatio(void);
         bool isBacklightUsingGlobalBacklightFactor(void);
+        bool isLocalDimmingLevelSupported(void);
         tvError_t FillGlobalBacklightStructure(int backlight);
 	int UpdatePQParamsToCache(const char *action,const char *pqParamName ,const char *tr181ParamName,tvPQParameterIndex_t pqParamIndex,int params[]);
 	int GetTheSaveConfigMap(tvSaveFormatsConfig_t formatConfig, tvSavePicModesConfig_t picmodeConfig, tvSourceSaveConfig_t sourceConfig, std::vector<int> &sources,std::vector<int> &picturemodes, std::vector<int> &formats);

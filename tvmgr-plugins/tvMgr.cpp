@@ -100,6 +100,7 @@ static pic_modes_t *pictureModes;
 #define TVSETTINGS_SAVE_FOR_ALL_CONTENT_FORMAT_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.PQSaveAcrossFormats"
 #define TVSETTINGS_RESET_FOR_ALL_CONTENT_FORMAT_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.PQResetAcrossFormats"
 #define TVSETTINGS_BACKLIGHT_CONTROL_USE_GBF_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.UseGBFForBacklightControl"
+#define TVSETTINGS_LOCAL_DIMMING_LEVEL_SUPPORT_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HasLocalDimmingLevelSupport"
 #define TVSETTINGS_WB_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.WB"
 #define TVSETTINGS_HLGMODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HLGMode"
 #define TVSETTINGS_HDR10MODE_RFC_PARAM      "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.TvSettings.HDR10Mode"
@@ -117,6 +118,7 @@ static pic_modes_t *pictureModes;
 #define GBF_MID_POINT_DEFAULT 100
 static bool m_isDalsEnabled = false;
 static bool appUsesGlobalBackLightFactor = false;
+static bool appHasLocalDimmingLevelSupport = false;
 static bool perSourceSupport = false;
 const char* PLUGIN_IARM_BUS_NAME = "Thunder_Plugins";
 const tvPictureMode_t tvPictureMode_MAX=0xFF;
@@ -1031,6 +1033,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         LocatePQSettingsFile();
 
         appUsesGlobalBackLightFactor = isBacklightUsingGlobalBacklightFactor();
+        appHasLocalDimmingLevelSupport = isLocalDimmingLevelSupported();
 
         perSourceSupport = isPerSourcePQSupportEnabled();
 
@@ -2917,7 +2920,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
             if ( appUsesGlobalBackLightFactor )
             {
-                int retval=UpdatePQParamsToCache("set","ldim","DimmingMode",PQ_PARAM_LDIM,params);
+                int retval=UpdatePQParamsToCache("set","dimmingmode","DimmingMode",PQ_PARAM_LDIM,params);
 
                 if(retval != 0) {
                     LOGWARN("Failed to Save Dimmingmode to ssm_data\n");
@@ -3586,7 +3589,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
 
                 if(ret == tvERROR_NONE) {
                     params[0]=GetDimmingModeIndex(param.value);
-                    int retval=UpdatePQParamsToCache("reset","ldim","DimmingMode",PQ_PARAM_LDIM,params);
+                    int retval=UpdatePQParamsToCache("reset","dimmingmode","DimmingMode",PQ_PARAM_LDIM,params);
                     if(retval != 0 ) {
                         LOGWARN("Failed to Save ldim to ssm_data\n");
                         ret = tvERROR_GENERAL;
@@ -3823,6 +3826,25 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
     }
 
+    bool TVMgr::isLocalDimmingLevelSupported(void)
+    {
+        TR181_ParamData_t param;
+        bool ret  =false;
+
+        memset(&param, 0, sizeof(param));
+
+        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_LOCAL_DIMMING_LEVEL_SUPPORT_RFC_PARAM,&param);
+        if ( err != tr181Success ) {
+            LOGWARN("getLocalParam for %s Failed : %s\n", TVSETTINGS_LOCAL_DIMMING_LEVEL_SUPPORT_RFC_PARAM, getTR181ErrorString(err));
+        }
+        else {
+            if(!std::string(param.value).compare("true"))
+            {
+                ret = true;
+            }
+        }
+        return ret;
+    }
     bool TVMgr::isBacklightUsingGlobalBacklightFactor(void)
     {
         TR181_ParamData_t param;
@@ -4508,7 +4530,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
 	else
         {
             //Sync ldim to Driver cache
-            if( !UpdatePQParamsToCache("sync","ldim","DimmingMode",PQ_PARAM_LDIM,params))
+            if( !UpdatePQParamsToCache("sync","dimmingmode","DimmingMode",PQ_PARAM_LDIM,params))
                 LOGINFO("ldim Successfully Synced to Drive Cache\n");
             else
             {
@@ -4700,9 +4722,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
             SyncCMSParamsToDriverCache();
 
             SyncWBparams();
-
-	    if( !UpdatePQParamsToCache("sync","localdimminglevel","LocalDimmingLevel",PQ_PARAM_LOCALDIMMING_LEVEL,params))
-                LOGINFO("localdimminglevel Successfully Synced to Drive Cache\n");
+        }
+        if(appHasLocalDimmingLevelSupport)
+        {
+	        if( !UpdatePQParamsToCache("sync","localdimminglevel","LocalDimmingLevel",PQ_PARAM_LOCALDIMMING_LEVEL,params))
+                    LOGINFO("localdimminglevel Successfully Synced to Drive Cache\n");
             else
                 LOGWARN("localdimminglevel Sync to cache Failed !!!\n");
         }
