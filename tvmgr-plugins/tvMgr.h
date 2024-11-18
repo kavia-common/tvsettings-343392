@@ -222,8 +222,9 @@ namespace Plugin {
         tvError_t SyncCMSParamsToDriverCache();
     void GetColorTempStringFromEnum(int value, std::string &toStore);
     void SyncWBparams(void);
-    tvError_t  SyncWBFromLocalCache( );
-    tvError_t  SyncContextWBFromLocalCache( );
+    tvError_t  SyncCustomWBFromLocalCache( );
+    int getWBControlEnumFromString(const std::string color,tvWBControl_t& value);
+    int getWBColorEnumFromString(const std::string color,tvWBColor_t& value);
     tvError_t CheckWBMigration();
     int GetHDR10ParamToSync(int& value,int mode);
     int GetHLGParamToSync(int& value,int mode);

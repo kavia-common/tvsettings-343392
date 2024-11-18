@@ -2803,12 +2803,24 @@ void TVMgr::getDynamicAutoLatencyConfig()
             {
                 pos = found - selector.begin();
                 colorTemp = index.at(pos);
-                LOGINFO("input source : %s\ncolortemp : %s\ncolor : %s\nctrl : %s\nvalue : %d\n", inputSrc.c_str(), colorTemp.c_str(), color.c_str(), ctrl.c_str(), value);
-                ret = SetWBctrl (const_cast <char *> (inputSrc.c_str()),const_cast <char *> (colorTemp.c_str()), const_cast <char *> (color.c_str()), const_cast <char *> (ctrl.c_str()), value);
+                LOGINFO("input colortemp : %s color : %s ctrl : %s value : %d\n",  colorTemp.c_str(), color.c_str(), ctrl.c_str(), value);
+                tvWBColor_t colorLevel = tvWB_COLOR_RED;
+                if ( getWBColorEnumFromString(color,colorLevel ) == -1 ) {
+                    LOGERR("%s : GetColorEnumFromString Failed!!! ",__FUNCTION__);
+                    returnResponse(false, getErrorString(tvERROR_GENERAL).c_str());
+                }
+
+                tvWBControl_t controlLevel = tvWB_CONTROL_GAIN;
+                if ( getWBControlEnumFromString(ctrl,controlLevel ) == -1 ) {
+                    LOGERR("%s : GetComponentEnumFromString Failed!!! ",__FUNCTION__);
+                    returnResponse(false, getErrorString(tvERROR_GENERAL).c_str());
+                }
+                //ret = SetWBctrl (const_cast <char *> (inputSrc.c_str()),const_cast <char *> (colorTemp.c_str()), const_cast <char *> (color.c_str()), const_cast <char *> (ctrl.c_str()), value);
+                ret = SetCustom2PointWhiteBalance(colorLevel,controlLevel,value);
                 if(ret != tvERROR_NONE) {
                     LOGWARN("setWBCtrl failed");
                     returnResponse(false, getErrorString(ret).c_str());
-                } else {
+                 } else {
                     //set it to local cache
                     std::string identifier = TVSETTINGS_GENERIC_STRING_RFC_PARAM;
                     if( appUsesContextWBSupport)
@@ -2816,8 +2828,28 @@ void TVMgr::getDynamicAutoLatencyConfig()
                         std::string format= std::string("sdr");
                         if ((isCurrentFormatSDR())){
                             format = std::string("sdr");
+                            ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,GetCurrentPQIndex(),VIDEO_FORMAT_SDR,colorLevel,controlLevel,value);
+                            if(ret != tvERROR_NONE)
+                            {
+                                returnResponse(false, getErrorString(ret));
+                            }
                         }else {
                             format = std::string("hdr");
+                            //Iterate through HDR formats
+                            std::vector<tvVideoFormatType_t> videoFormats;
+                            videoFormats.push_back(VIDEO_FORMAT_HDR10);
+                            videoFormats.push_back(VIDEO_FORMAT_HLG);
+                            videoFormats.push_back(VIDEO_FORMAT_DV);
+
+                            for( tvVideoFormatType_t videoFormat : videoFormats )
+                            {
+                                ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,GetCurrentPQIndex(),videoFormat,colorLevel,controlLevel,value);
+
+                                if(tvERROR_NONE!= ret) {
+                                    LOGWARN("WB Entry for %s.%s.%s fail to save to driver\n",format.c_str(),color.c_str(),ctrl.c_str());
+                                    returnResponse(false, getErrorString(ret));
+                                }
+                            }
                         }
 
                         identifier += format + std::string(".wb.") + color + "." + ctrl;
@@ -5084,30 +5116,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
         tvError_t ret = tvERROR_NONE;
         std::vector<std::string> formats{ "sdr","hdr"};
 
-        if( appUsesContextWBSupport )
+        for(std::string format : formats)
         {
-            for(std::string format : formats)
-            {
-                std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
-
-                tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
-                if ( err != tr181Success ) {
-                    LOGWARN("clearLocalParam for %s Failed : %s\n",identifier.c_str(),getTR181ErrorString(err));
-                    ret = tvERROR_GENERAL;
-                    returnResponse(false, getErrorString(ret));
-                }
-            }
-
-            if( tvERROR_NONE != SyncContextWBFromLocalCache( ) )
-            {
-                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
-                ret = tvERROR_GENERAL;
-                returnResponse(false, getErrorString(ret));
-            }
-        }
-        else
-        {
-            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("wb.");
+            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
 
             tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
             if ( err != tr181Success ) {
@@ -5115,21 +5126,20 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 ret = tvERROR_GENERAL;
                 returnResponse(false, getErrorString(ret));
             }
+        }
 
-            if( tvERROR_NONE != SyncWBFromLocalCache( ) )
-            {
-                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
-                ret = tvERROR_GENERAL;
-                returnResponse(false, getErrorString(ret));
-            }
-
+        if( tvERROR_NONE != SyncCustomWBFromLocalCache( ) )
+        {
+            LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
+            ret = tvERROR_GENERAL;
+            returnResponse(false, getErrorString(ret));
         }
 
         LOGINFO("Exit : Successfully reset user WB Entries \n");
         returnResponse(true, "success");
     }
 
-    tvError_t TVMgr::SyncContextWBFromLocalCache( )
+    tvError_t TVMgr::SyncCustomWBFromLocalCache( )
     {
         TR181_ParamData_t param={0};
         tvError_t ret = tvERROR_NONE;
@@ -5138,71 +5148,62 @@ void TVMgr::getDynamicAutoLatencyConfig()
         std::vector<std::string> formats{ "sdr","hdr"};
 
         LOGINFO("Entry");
+
         for(std::string color : allColors)
         {
+            tvWBColor_t colorLevel;
+            if ( getWBColorEnumFromString(color,colorLevel ) == -1 ) {
+                LOGERR("%s : GetColorEnumFromString Failed!!! ",__FUNCTION__);
+                return tvERROR_GENERAL;
+            }
+
             for(std::string ctrl : allCtrls)
             {
+                tvWBControl_t controlLevel;
+                if ( getWBControlEnumFromString(ctrl,controlLevel ) == -1 ) {
+                    LOGERR("%s : GetComponentEnumFromString Failed!!! ",__FUNCTION__);
+                    return tvERROR_GENERAL;
+                }
+
                 for(std::string format : formats)
                 {
                     string identifier=std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
                     int value =0;
                     tr181ErrorCode_t err;
                     identifier+=color+"."+ctrl;
+
                     err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
                     if ( tr181Success == err )
                     {
                         value = std::stoi(param.value);
                         LOGINFO("%s  : %d\n",identifier.c_str(),value);
-                        tvRGBType_t rgbType = GetWBRgbType(color.c_str(),ctrl.c_str());
-                        ret  = SaveColorTemperatureUser(rgbType,value,(strcmp(format.c_str(),"sdr") == 0)?0:1);
-                        if(tvERROR_NONE!= ret)
-                            LOGWARN("WB Entry for %s.%s.%s fail to save to driver\n",format.c_str(),color.c_str(),ctrl.c_str());
+
+                        if( format == "sdr")
+                        {
+                            ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,VIDEO_FORMAT_SDR,colorLevel,controlLevel,value);
+                        }
                         else
-                            LOGINFO("WB Entry for %s.%s.%s=%d saved to driver\n",format.c_str(),color.c_str(),ctrl.c_str(),value);
+                        {
+                            //Iterate through HDR formats
+                            std::vector<tvVideoFormatType_t> videoFormats;
+                            videoFormats.push_back(VIDEO_FORMAT_HDR10);
+                            videoFormats.push_back(VIDEO_FORMAT_HLG);
+                            videoFormats.push_back(VIDEO_FORMAT_DV);
+
+                            for( tvVideoFormatType_t videoFormat : videoFormats )
+                            {
+                                ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,videoFormat,colorLevel,controlLevel,value);
+
+                                if(tvERROR_NONE!= ret)
+                                    LOGWARN("WB Entry for %s.%s.%s fail to save to driver\n",format.c_str(),color.c_str(),ctrl.c_str());
+                            }
+                        }
                     }
-                    else
+                   else
                     {
                         LOGINFO("%s  Failed trying dirty\n",identifier.c_str());
                         ret = tvERROR_GENERAL;
                     }
-                }
-            }
-        }
-        return ret;
-    }
-
-    tvError_t TVMgr::SyncWBFromLocalCache( )
-    {
-        TR181_ParamData_t param={0};
-        tvError_t ret = tvERROR_NONE;
-        std::vector<std::string> allCtrls{ "gain", "offset"};
-        std::vector<std::string> allColors{ "red", "green","blue"};
-
-        LOGINFO("Entry");
-        for(std::string color : allColors)
-        {
-            for(std::string ctrl : allCtrls)
-            {
-                string identifier=std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("wb.");
-                int value =0;
-                tr181ErrorCode_t err;
-                identifier+=color+"."+ctrl;
-                err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
-                if ( tr181Success == err )
-                {
-                    value = std::stoi(param.value);
-                    LOGINFO("%s  : %d\n",identifier.c_str(),value);
-                    tvRGBType_t rgbType = GetWBRgbType(color.c_str(),ctrl.c_str());
-                    ret  = SaveColorTemperatureUser(rgbType,value,0);
-                    if(tvERROR_NONE!= ret)
-                        LOGWARN("WB Entry for %s.%s fail to save to driver\n",color.c_str(),ctrl.c_str());
-                    else
-                        LOGINFO("WB Entry for %s.%s=%d saved to driver\n",color.c_str(),ctrl.c_str(),value);
-                    }
-                else
-                {
-                    LOGINFO("%s  Failed trying dirty\n",identifier.c_str());
-                    ret = tvERROR_GENERAL;
                 }
             }
         }
@@ -5269,20 +5270,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
         {
             if ( tvERROR_NONE != CheckWBMigration( ) )
                 LOGWARN("%s: Migration Failed \n",__FUNCTION__);
-
-            if( tvERROR_NONE != SyncContextWBFromLocalCache( ) )
-                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
-            else
-                LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
         }
+        if( tvERROR_NONE != SyncCustomWBFromLocalCache( ) )
+            LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
         else
-        {
-            if( tvERROR_NONE != SyncWBFromLocalCache( ) )
-                LOGWARN("%s: Sync WB Failed!!! \n",__FUNCTION__);
-            else
-                LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
-
-        }
+            LOGINFO("%s: Sync WB Success!!! \n",__FUNCTION__);
     }
 
     uint32_t TVMgr::resetPictureMode(const JsonObject& parameters, JsonObject& response)
@@ -5870,6 +5862,37 @@ void TVMgr::getDynamicAutoLatencyConfig()
         }
         return ret;
     }
+
+    int TVMgr::getWBControlEnumFromString(const std::string color,tvWBControl_t& value)
+    {
+        int ret = 0;
+
+        if( color.compare("gain") == 0 )
+            value = tvWB_CONTROL_GAIN;
+        else if( color.compare("offset") == 0 )
+            value = tvWB_CONTROL_OFFSET;
+        else
+            ret = -1;
+
+        return ret;
+    }
+
+    int TVMgr::getWBColorEnumFromString(const std::string color,tvWBColor_t& value)
+    {
+        int ret = 0;
+
+        if( color.compare("red") == 0 )
+            value = tvWB_COLOR_RED;
+        else if( color.compare("green") == 0 )
+            value = tvWB_COLOR_GREEN;
+        else if( color.compare("blue") == 0 )
+            value = tvWB_COLOR_BLUE;
+        else
+            ret = -1;
+
+        return ret;
+    }
+
 
 
 } //namespace WPEFramework
