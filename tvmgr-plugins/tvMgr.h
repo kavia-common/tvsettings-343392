@@ -29,11 +29,16 @@
 #include "tvError.h"
 #include "AbstractPlugin.h"
 
+#define MAX_STRING_SIZE (15)                //!< Defines the maximum size of string
+#define WB_COUNT (2)                   //!< Defines the maximum WB control count
+
 #define PRODUCT_CONFIG "tvproduct_config.ini"
-#define EXPECTED_FILE_SIZE (512)  
+#define GENERIC_MODE_CONFIG_FILE  "/etc/tv/allmodes.conf"
+#define EXPECTED_FILE_SIZE (512)
 #define ARE_SAME_STRINGS(STR1,STR2) (!strncmp(STR1,STR2,strlen(STR2)))
 #define DECLARE_JSON_RPC_METHOD(method) \
 uint32_t method(const JsonObject& parameters, JsonObject& response);
+typedef short int tvPictureMode_t;
 
 typedef enum tvSourceSaveConfig {
     SOURCE_SAVE_FOR_ALL = 0,
@@ -59,8 +64,45 @@ typedef enum tvSavePicModesConfig {
     PIC_MODE_FORMAT_SAVE_MAX
 }tvSavePicModesConfig_t;
 
+typedef enum ContentFormatIndex {
+    CONTENT_FORMAT_NONE = 0,
+    CONTENT_FORMAT_SDR,
+    CONTENT_FORMAT_HLG,
+    CONTENT_FORMAT_HDR10,
+    CONTENT_FORMAT_HDR10PLUS,
+    CONTENT_FORMAT_DV,
+    CONTENT_FORMAT_MAX
+}tvContentFormatIndex_t;
+
+typedef enum
+{
+    COLOR_NONE  = 0,                            //!< Color is None
+    COLOR_RED,                                  //!< Color is Red
+    COLOR_GREEN,                                //!< Color is Green
+    COLOR_BLUE,                                 //!< Color is Blue
+    COLOR_CYAN,                                 //!< Color is Cyan
+    COLOR_MAGENTA,                              //!< Color is Megenta
+    COLOR_YELLOW,                               //!< Color is Yellow
+    COLOR_MAX                                   //!< End of enum
+}tvComponentColorType_t;
+
+typedef enum
+{
+    COMPONENT_DISABLE = 0,                      //!< State is Disable
+    COMPONENT_ENABLE,                           //!< State is Enable
+    COMPONENT_RESET,                            //!< State is Reset
+    COMPONENT_MAX                               //!< End of enum
+}tvComponentState_t;
+
+typedef struct getWBInfo {
+    char wbControls[WB_COUNT][MAX_STRING_SIZE];
+    char wbGain[WB_COUNT][MAX_STRING_SIZE];
+    char wbOffset[WB_COUNT][MAX_STRING_SIZE];
+}getWBInfo_t;
+
 int GetDolbyModeIndex(const char * dolbyMode);
-int ConvertTVColorToVendorColor(tvDataComponentColor_t blComponentColor);
+int ConvertTVColorToComponentColor(tvDataComponentColor_t blComponentColor);
+int ConvertComponentToColorTVColor(tvComponentColorType_t blComponentColor);
 tvRGBType_t GetWBRgbType(const char *color, const char * ctrl);
 void splitstringsfrombuffer(char *buffer, char *availableModes, unsigned short *totalcount);
 int GetHDR10ModeIndex(const char * hdr10Mode);
