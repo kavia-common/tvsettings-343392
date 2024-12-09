@@ -475,7 +475,7 @@ int GetHDR10ModeIndex(const char * hdr10Mode)
     if(ret == tvERROR_NONE) {
         for(int count = 0;count <totalAvailable;count++ )
         {
-            if(strncmp(hdr10Mode, hdr10Modes[count].name, strlen(hdr10Mode))==0){
+            if(strncasecmp(hdr10Mode, hdr10Modes[count].name, strlen(hdr10Mode))==0){
                 mode = hdr10Modes[count].value;
                 break;
             }
