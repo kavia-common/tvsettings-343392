@@ -2614,7 +2614,12 @@ void TVMgr::getDynamicAutoLatencyConfig()
         returnIfParamNotFound(dolbyVisionModeBuffer);
         value = (convertToLowerCase(dolbyVisionModeBuffer).c_str());
         tvDolbyMode_t dvToSet = static_cast<tvDolbyMode_t>(GetDolbyModeIndex(convertToCamelCase(std::move(dolbyVisionModeBuffer)).c_str()));
-        tvError_t ret = SetTVDolbyVisionMode(dvToSet);
+        tvError_t ret = tvERROR_NONE;
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+
+        if (VIDEO_FORMAT_DV == currentFormat)
+            ret = SetTVDolbyVisionMode(dvToSet);
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -2622,6 +2627,10 @@ void TVMgr::getDynamicAutoLatencyConfig()
         else {
             int params[3]={0};
             params[0]=GetDolbyModeIndex(value.c_str());
+            if (-1 == params[0]) {
+                LOGWARN("Invalid DV mode chosen\n");
+                returnResponse(true, "fail");
+            }
             int retval=UpdatePQParamsToCache("set","dvmode","DolbyVisionMode",PQ_PARAM_DOLBY_MODE,params);
             if(retval != 0) {
                 LOGWARN("Failed to Save DolbyVisionMode to ssm_data\n");
@@ -5375,8 +5384,12 @@ void TVMgr::getDynamicAutoLatencyConfig()
         hlgModeBuffer = parameters.HasLabel("HLGMode") ? parameters["HLGMode"].String() : "";
         returnIfParamNotFound(hlgModeBuffer);
         value = (convertToLowerCase(hlgModeBuffer).c_str());
+        tvError_t ret = tvERROR_NONE;
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
 
-        tvError_t ret = SetTVHLGModeODM(convertToCamelCase(std::move(hlgModeBuffer)).c_str());
+        if (VIDEO_FORMAT_HLG == currentFormat)
+            ret = SetTVHLGModeODM(convertToCamelCase(std::move(hlgModeBuffer)).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
@@ -5384,6 +5397,10 @@ void TVMgr::getDynamicAutoLatencyConfig()
         else {
             int params[3]={0};
             params[0]=GetHLGModeIndex(value.c_str());
+            if (-1 == params[0]) {
+                LOGWARN("Invalid HLG mode chosen\n");
+                returnResponse(true, "fail");
+            }
             int retval=UpdatePQParamsToCache("set","hlgmode","HLGMode",PQ_PARAM_HLG_MODE,params);
             if(retval != 0) {
                 LOGWARN("Failed to Save HLG Mode to ssm_data\n");
@@ -5411,14 +5428,22 @@ void TVMgr::getDynamicAutoLatencyConfig()
         hdr10ModeBuffer = parameters.HasLabel("HDR10Mode") ? parameters["HDR10Mode"].String() : "";
         returnIfParamNotFound(hdr10ModeBuffer);
         value = (convertToLowerCase(hdr10ModeBuffer).c_str());
-        tvError_t ret = SetTVHDR10ModeODM(convertToCamelCase(std::move(hdr10ModeBuffer)).c_str());
+        tvError_t ret = tvERROR_NONE;
+        tvVideoFormatType_t currentFormat = VIDEO_FORMAT_NONE;
+        GetCurrentVideoFormat(&currentFormat);
+
+        if (VIDEO_FORMAT_HDR10 == currentFormat)
+            ret = SetTVHDR10ModeODM(convertToCamelCase(std::move(hdr10ModeBuffer)).c_str());
 
         if(ret != tvERROR_NONE) {
             returnResponse(false, getErrorString(ret).c_str());
-        }
-        else {
+        } else {
             int params[3]={0};
             params[0]=GetHDR10ModeIndex(value.c_str());
+            if (-1 == params[0]) {
+                LOGWARN("Invalid HDR10 mode chosen\n");
+                returnResponse(true, "fail");
+            }
             int retval=UpdatePQParamsToCache("set","hdr10mode","HDR10Mode",PQ_PARAM_HDR10_MODE,params);
             if(retval != 0) {
                 LOGWARN("Failed to Save HDR10 Mode to ssm_data\n");
