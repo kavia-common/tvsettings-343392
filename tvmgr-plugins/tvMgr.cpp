@@ -5116,9 +5116,23 @@ void TVMgr::getDynamicAutoLatencyConfig()
         tvError_t ret = tvERROR_NONE;
         std::vector<std::string> formats{ "sdr","hdr"};
 
-        for(std::string format : formats)
+        if( appUsesContextWBSupport )
         {
-            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+            for(std::string format : formats)
+            {
+                std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+
+                tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
+                if ( err != tr181Success ) {
+                    LOGWARN("clearLocalParam for %s Failed : %s\n",identifier.c_str(),getTR181ErrorString(err));
+                    ret = tvERROR_GENERAL;
+                    returnResponse(false, getErrorString(ret));
+                }
+            }
+        }
+        else
+        {
+            std::string identifier = std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("wb.");
 
             tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,identifier.c_str());
             if ( err != tr181Success ) {
@@ -5164,10 +5178,52 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     LOGERR("%s : GetComponentEnumFromString Failed!!! ",__FUNCTION__);
                     return tvERROR_GENERAL;
                 }
-
-                for(std::string format : formats)
+                if( appUsesContextWBSupport )
                 {
-                    string identifier=std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+                    for(std::string format : formats)
+                    {
+                        string identifier=std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+format+std::string(".wb.");
+                        int value =0;
+                        tr181ErrorCode_t err;
+                        identifier+=color+"."+ctrl;
+
+                        err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+                        if ( tr181Success == err )
+                        {
+                            value = std::stoi(param.value);
+                            LOGINFO("%s  : %d\n",identifier.c_str(),value);
+
+                            if( format == "sdr")
+                            {
+                                ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,VIDEO_FORMAT_SDR,colorLevel,controlLevel,value);
+                            }
+                            else
+                            {
+                                //Iterate through HDR formats
+                                std::vector<tvVideoFormatType_t> videoFormats;
+                                videoFormats.push_back(VIDEO_FORMAT_HDR10);
+                                videoFormats.push_back(VIDEO_FORMAT_HLG);
+                                videoFormats.push_back(VIDEO_FORMAT_DV);
+
+                                for( tvVideoFormatType_t videoFormat : videoFormats )
+                                {
+                                    ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,videoFormat,colorLevel,controlLevel,value);
+
+                                    if(tvERROR_NONE!= ret)
+                                        LOGWARN("WB Entry for %s.%s.%s fail to save to driver\n",format.c_str(),color.c_str(),ctrl.c_str());
+                                }
+                            }
+                        }
+                       else
+                        {
+                            LOGINFO("%s  Failed trying dirty\n",identifier.c_str());
+                            ret = tvERROR_GENERAL;
+                        }
+                    }
+                }
+                else
+                {
+                    string identifier=std::string(TVSETTINGS_GENERIC_STRING_RFC_PARAM)+std::string("wb.");
                     int value =0;
                     tr181ErrorCode_t err;
                     identifier+=color+"."+ctrl;
@@ -5178,28 +5234,22 @@ void TVMgr::getDynamicAutoLatencyConfig()
                         value = std::stoi(param.value);
                         LOGINFO("%s  : %d\n",identifier.c_str(),value);
 
-                        if( format == "sdr")
-                        {
-                            ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,VIDEO_FORMAT_SDR,colorLevel,controlLevel,value);
-                        }
-                        else
-                        {
-                            //Iterate through HDR formats
-                            std::vector<tvVideoFormatType_t> videoFormats;
-                            videoFormats.push_back(VIDEO_FORMAT_HDR10);
-                            videoFormats.push_back(VIDEO_FORMAT_HLG);
-                            videoFormats.push_back(VIDEO_FORMAT_DV);
+                        //Iterate through HDR formats
+                        std::vector<tvVideoFormatType_t> videoFormats;
+                        videoFormats.push_back(VIDEO_FORMAT_SDR);
+                        videoFormats.push_back(VIDEO_FORMAT_HDR10);
+                        videoFormats.push_back(VIDEO_FORMAT_HLG);
+                        videoFormats.push_back(VIDEO_FORMAT_DV);
 
-                            for( tvVideoFormatType_t videoFormat : videoFormats )
-                            {
-                                ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,videoFormat,colorLevel,controlLevel,value);
+                        for( tvVideoFormatType_t videoFormat : videoFormats )
+                        {
+                            ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,PQ_MODE_CUSTOM,videoFormat,colorLevel,controlLevel,value);
 
-                                if(tvERROR_NONE!= ret)
-                                    LOGWARN("WB Entry for %s.%s.%s fail to save to driver\n",format.c_str(),color.c_str(),ctrl.c_str());
-                            }
+                            if(tvERROR_NONE!= ret)
+                                LOGWARN("WB Entry for %s.%s fail to save to driver\n",color.c_str(),ctrl.c_str());
                         }
                     }
-                   else
+                    else
                     {
                         LOGINFO("%s  Failed trying dirty\n",identifier.c_str());
                         ret = tvERROR_GENERAL;
