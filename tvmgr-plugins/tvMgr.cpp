@@ -783,7 +783,7 @@ int GetHLGModeIndex(const char * hlgMode)
 bool isCurrentDimmingModeFixed(const char* str)
 {
     if(str)
-        return (0 == strncmp(str, "fixed", strlen("fixed")) );
+        return (0 == strncmp(str, "Fixed", strlen("Fixed")) );
     else
     {
         printf("(%s):ERROR NULL str, returning false \n", __func__);
@@ -3360,7 +3360,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
     }
 
     uint32_t TVMgr::getAllBacklightDimmingModes(const JsonObject& parameters, JsonObject& response)
-    {//sample response: {"success":true,”SupportedDimmingModes": ["local","global","fixed"]}
+    {//sample response: {"success":true,”SupportedDimmingModes": ["Local","Global","Fixed"]}
 
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
@@ -4755,11 +4755,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
     {
         unsigned short index = 0;
 
-        if(strncasecmp(mode,"local",strlen("local"))==0)
+        if(strncasecmp(mode,"Local",strlen("Local"))==0)
             index=tvDimmingMode_Local;
-        else if(strncasecmp(mode,"fixed",strlen("fixed"))==0)
+        else if(strncasecmp(mode,"Fixed",strlen("Fixed"))==0)
             index=tvDimmingMode_Fixed;
-        else if(strncasecmp(mode,"global",strlen("global"))==0)
+        else if(strncasecmp(mode,"Global",strlen("Global"))==0)
             index=tvDimmingMode_Global;
         else
             LOGWARN("Return Default Dimmingmode:%d!!!\n",index);
@@ -4799,11 +4799,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
             }
             else if(strncmp(forParam,"DimmingMode",strlen(forParam))==0)
             {
-                if (strncmp(param.value, "fixed", strlen(param.value))==0)
+                if (strncmp(param.value, "Fixed", strlen(param.value))==0)
                     value = tvDimmingMode_Fixed;
-                else if(strncmp(param.value, "local",strlen(param.value))==0)
+                else if(strncmp(param.value, "Local",strlen(param.value))==0)
                     value = tvDimmingMode_Local;
-                else if(strncmp(param.value, "global",strlen(param.value))==0)
+                else if(strncmp(param.value, "Global",strlen(param.value))==0)
                     value = tvDimmingMode_Global;
                 else
                     value = tvDimmingMode_Fixed;
@@ -4829,11 +4829,11 @@ void TVMgr::getDynamicAutoLatencyConfig()
                 if ( tr181Success == err ) {
                     if(strncmp(forParam,"DimmingMode",strlen(forParam))==0)
                     {
-                        if (strncmp(param.value, "fixed", strlen(param.value))==0)
+                        if (strncmp(param.value, "Fixed", strlen(param.value))==0)
                             value = tvDimmingMode_Fixed;
-                        else if(strncmp(param.value, "local",strlen(param.value))==0)
+                        else if(strncmp(param.value, "Local",strlen(param.value))==0)
                             value = tvDimmingMode_Local;
-                        else if(strncmp(param.value, "global",strlen(param.value))==0)
+                        else if(strncmp(param.value, "Global",strlen(param.value))==0)
                             value = tvDimmingMode_Global;
                         else
                             value = tvDimmingMode_Fixed;
@@ -5201,9 +5201,9 @@ void TVMgr::getDynamicAutoLatencyConfig()
     void TVMgr::GetDimmingModeStringFromEnum(int value, std::string &toStore)
     {
         const char *dimmingMode[] = {
-                    [tvDimmingMode_Fixed] = "fixed",
-                    [tvDimmingMode_Local] = "local",
-                    [tvDimmingMode_Global] = "global",
+                    [tvDimmingMode_Fixed] = "Fixed",
+                    [tvDimmingMode_Local] = "Local",
+                    [tvDimmingMode_Global] = "Global",
                 };
         toStore.clear();
         toStore+=dimmingMode[value];
