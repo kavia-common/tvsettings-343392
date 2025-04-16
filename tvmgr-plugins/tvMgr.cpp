@@ -2766,6 +2766,7 @@ void TVMgr::getDynamicAutoLatencyConfig()
         JsonObject obj;
         std::vector<std::string> selector;
         std::vector<std::string> index;
+        std::vector<tvVideoFormatType_t> videoFormats;
         std::string val;
         std::string color;
         std::string ctrl;
@@ -2836,7 +2837,6 @@ void TVMgr::getDynamicAutoLatencyConfig()
                         }else {
                             format = std::string("hdr");
                             //Iterate through HDR formats
-                            std::vector<tvVideoFormatType_t> videoFormats;
                             videoFormats.push_back(VIDEO_FORMAT_HDR10);
                             videoFormats.push_back(VIDEO_FORMAT_HLG);
                             videoFormats.push_back(VIDEO_FORMAT_DV);
@@ -2865,6 +2865,21 @@ void TVMgr::getDynamicAutoLatencyConfig()
                     }
                     else
                     {
+                        //If WB is not format specific iterate through all formats
+                        videoFormats.push_back(VIDEO_FORMAT_SDR);
+                        videoFormats.push_back(VIDEO_FORMAT_HDR10);
+                        videoFormats.push_back(VIDEO_FORMAT_HLG);
+                        videoFormats.push_back(VIDEO_FORMAT_DV);
+
+                        for( tvVideoFormatType_t videoFormat : videoFormats )
+                        {
+                            ret = SaveCustom2PointWhiteBalance(VIDEO_SOURCE_ALL,GetCurrentPQIndex(),videoFormat,colorLevel,controlLevel,value);
+
+                            if(tvERROR_NONE!= ret) {
+                                returnResponse(false, getErrorString(ret));
+                            }
+                        }
+
                         identifier += std::string("wb.") + color + "." + ctrl;
                         tr181ErrorCode_t err = setLocalParam(rfc_caller_id, identifier.c_str(), val.c_str());
                         if ( err != tr181Success ) {
